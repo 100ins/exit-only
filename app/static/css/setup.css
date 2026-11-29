@@ -1,0 +1,453 @@
+.settings-layout {
+  width: min(1120px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 76px) 0 clamp(52px, 8vw, 100px);
+  color: var(--ink, #eeeae1);
+  word-break: keep-all;
+}
+
+.settings-heading {
+  margin-bottom: clamp(28px, 4vw, 48px);
+}
+
+.saved-setup { max-width: 740px; }
+.saved-setup .briefing-notice { margin-top: 20px; }
+
+.settings-heading h1,
+.scenario-caption h2,
+.briefing-text h2,
+.briefing-details h2 {
+  margin: 0;
+  font-family: var(--serif, "Nanum Myeongjo", Batang, serif);
+  font-weight: 600;
+  letter-spacing: -.043em;
+  line-height: 1.2;
+}
+
+.settings-heading h1 {
+  font-size: clamp(36px, 5vw, 56px);
+}
+
+.settings-heading > p,
+.scenario-caption > p:not(.scenario-label),
+.briefing-notice {
+  color: var(--muted, #b0b1a8);
+  line-height: 1.75;
+}
+
+.settings-heading > p {
+  margin: 13px 0 0;
+  font-size: .99rem;
+}
+
+.settings-columns,
+.briefing-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, .85fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+
+.settings-form {
+  min-width: 0;
+}
+
+.choice-group,
+.settings-field {
+  min-width: 0;
+  margin: 0 0 28px;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend,
+.settings-field > label,
+.settings-label-row label {
+  display: block;
+  padding: 0;
+  margin: 0 0 10px;
+  color: var(--ink, #eeeae1);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.player-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.difficulty-choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choice-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 80px;
+  padding: 17px 15px;
+  background: var(--surface, #161b1b);
+  border: 1px solid var(--line, #3b403b);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.choice-card:hover {
+  border-color: #8e8165;
+}
+
+.choice-card:has(input:checked) {
+  border-color: var(--gold, #d7b575);
+  background: linear-gradient(120deg, #383226 0%, #24251f 90%);
+}
+
+.choice-card input {
+  appearance: none;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  border: 1px solid #85877d;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.choice-card input:checked {
+  border-color: var(--gold, #d7b575);
+  background: radial-gradient(circle, var(--gold, #d7b575) 0 43%, transparent 46%);
+}
+
+.choice-card:focus-within,
+.settings-input:focus-visible,
+.theme-shortcuts button:focus-visible {
+  outline: 2px solid var(--gold, #d7b575);
+  outline-offset: 3px;
+}
+
+.choice-content {
+  min-width: 0;
+}
+
+.choice-title,
+.choice-description {
+  display: block;
+}
+
+.choice-title {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.choice-description {
+  margin-top: 4px;
+  color: var(--muted, #b0b1a8);
+  font-size: .81rem;
+  line-height: 1.5;
+}
+
+.settings-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line, #3b403b);
+  border-radius: 3px;
+  padding: 13px 15px;
+  background-color: var(--surface, #161b1b);
+  color: var(--ink, #eeeae1);
+  font: inherit;
+  line-height: 1.6;
+}
+
+.settings-input::placeholder {
+  color: #9a9d95;
+}
+
+textarea.settings-input {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.settings-label-row,
+.theme-shortcuts {
+  display: flex;
+  align-items: baseline;
+}
+
+.settings-label-row {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.field-count,
+.field-optional {
+  color: var(--muted, #b0b1a8);
+  font-size: .77rem;
+  font-weight: 400;
+}
+
+.field-optional {
+  margin-left: 5px;
+}
+
+.theme-shortcuts {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.theme-shortcuts button {
+  padding: 6px 12px;
+  border: 1px solid var(--line, #3b403b);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted, #b0b1a8);
+  font: inherit;
+  font-size: .8rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.theme-shortcuts button:hover,
+.theme-shortcuts button[aria-pressed="true"] {
+  color: var(--gold, #d7b575);
+  border-color: #817356;
+}
+
+.settings-layout [hidden] {
+  display: none;
+}
+
+.settings-input[aria-invalid="true"] {
+  border-color: #e49b82;
+}
+
+.field-error {
+  margin: 8px 0 0;
+  color: #f0b198;
+  font-size: .86rem;
+}
+
+.form-error {
+  margin: 0 0 20px;
+}
+
+.settings-submit {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+  border-top: 1px solid var(--line, #3b403b);
+}
+
+.settings-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.settings-action span {
+  font-family: Arial, sans-serif;
+  font-size: 1.2em;
+}
+
+.scenario-card {
+  overflow: hidden;
+  border: 1px solid var(--line, #3b403b);
+  background-color: var(--surface, #161b1b);
+}
+
+.scenario-art,
+.briefing-scene {
+  background-color: #202a27;
+  background-position: center;
+  background-size: cover;
+}
+
+.scenario-art {
+  min-height: 180px;
+  aspect-ratio: 1.65;
+  border-bottom: 1px solid var(--line, #3b403b);
+  background-image: linear-gradient(180deg, transparent 65%, rgb(10 15 15 / 45%)), url("../images/castle.webp");
+}
+
+.scenario-caption,
+.briefing-details {
+  padding: clamp(22px, 3vw, 36px);
+}
+
+.scenario-label {
+  margin: 0 0 12px;
+  color: var(--gold, #d7b575);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+
+.scenario-caption h2 {
+  font-size: clamp(26px, 2.7vw, 36px);
+}
+
+.scenario-caption > p:not(.scenario-label),
+.briefing-notice {
+  margin: 14px 0;
+  font-size: .9rem;
+}
+
+.scenario-caption a,
+.briefing-back {
+  display: inline-block;
+  padding-block: 5px;
+  color: var(--gold, #d7b575);
+  font-size: .9rem;
+  text-underline-offset: 4px;
+}
+
+.scenario-caption a span {
+  margin-left: 3px;
+}
+
+.briefing-columns {
+  align-items: stretch;
+  gap: clamp(18px, 3vw, 40px);
+}
+
+.briefing-scene {
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(360px, 43vw, 520px);
+  background-image: linear-gradient(180deg, rgb(6 10 11 / 6%) 16%, rgb(6 10 11 / 43%) 49%, rgb(6 10 11 / 96%) 100%), url("../images/castle.webp");
+  border: 1px solid var(--line, #3b403b);
+}
+
+.briefing-text {
+  padding: clamp(24px, 4vw, 48px);
+}
+
+.briefing-text h2 {
+  color: #f6f0df;
+  font-size: clamp(34px, 4.25vw, 54px);
+}
+
+.briefing-text > p:last-child {
+  max-width: 34em;
+  margin: 15px 0 0;
+  color: #e2e2d8;
+  line-height: 1.85;
+}
+
+.briefing-details {
+  align-self: start;
+  background: var(--surface, #161b1b);
+  border: 1px solid var(--line, #3b403b);
+}
+
+.briefing-details h2 {
+  font-size: 1.55rem;
+}
+
+.briefing-settings {
+  margin: 23px 0 18px;
+}
+
+.briefing-settings > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line, #3b403b);
+}
+
+.briefing-settings dt {
+  color: var(--muted, #b0b1a8);
+  font-size: .875rem;
+}
+
+.briefing-settings dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+  font-size: .94rem;
+  white-space: pre-line;
+}
+
+.briefing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 20px;
+}
+
+@media (max-width: 840px) {
+  .settings-layout {
+    width: min(640px, calc(100% - 48px));
+  }
+
+  .settings-columns,
+  .briefing-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .scenario-card {
+    display: grid;
+    grid-template-columns: .85fr 1fr;
+  }
+
+  .scenario-art {
+    min-height: 0;
+    aspect-ratio: auto;
+    border-bottom: 0;
+  }
+
+  .briefing-scene {
+    min-height: 350px;
+  }
+}
+
+@media (max-width: 520px) {
+  .settings-layout {
+    width: calc(100% - 36px);
+    padding-top: 32px;
+  }
+
+  .choice-card {
+    gap: 7px;
+    padding: 13px 10px;
+  }
+
+  .difficulty-card {
+    flex-direction: column;
+  }
+
+  .choice-description {
+    font-size: .76rem;
+  }
+
+  .settings-submit .settings-action {
+    width: 100%;
+  }
+
+  .scenario-card {
+    display: block;
+  }
+
+  .scenario-art {
+    aspect-ratio: 2.2;
+  }
+
+  .briefing-scene {
+    min-height: 310px;
+  }
+}
+
+@media (forced-colors: active) {
+  .choice-card input {
+    appearance: auto;
+  }
+}

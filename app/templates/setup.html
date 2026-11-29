@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}게임 설정 · {{ site_name }}{% endblock %}
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">
+<script defer src="{{ url_for('static', filename='js/setup.js') }}"></script>
+{% endblock %}
+{% block content %}
+<section class="archive-setup settings-layout" aria-labelledby="setup-heading">
+  <header class="settings-heading">
+    <h1 id="setup-heading">게임 설정</h1>
+    <p>인원과 난이도를 고르고, 원하는 이야기와 분위기를 적어 보세요.</p>
+  </header>
+  <div class="settings-columns">
+    <form class="settings-form" action="{{ url_for('pages.setup') }}" method="post">
+      {% if errors %}
+      <p class="field-error form-error" role="alert">입력 내용을 확인해 주세요. 수정할 항목에 안내를 표시했어요.</p>
+      {% endif %}
+      <fieldset class="choice-group">
+        <legend>참가 인원</legend>
+        <div class="choice-grid player-choices">
+          {% for value, label, description in [('1', '솔로', '혼자 단서를 연결해요'), ('2', '2인 협동', '서로의 장치를 움직여요')] %}
+          <label class="choice-card">
+            <input type="radio" name="player_count" value="{{ value }}" required
+                   {% if settings.player_count == value %}checked{% endif %}
+                   {% if errors.player_count %}aria-invalid="true" aria-describedby="error-players"{% endif %}>
+            <span class="choice-content">
+              <span class="choice-title">{{ label }}</span>
+              <span class="choice-description">{{ description }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if errors.player_count %}<p id="error-players" class="field-error">{{ errors.player_count }}</p>{% endif %}
+      </fieldset>
+      <fieldset class="choice-group">
+        <legend>난이도</legend>
+        <div class="choice-grid difficulty-choices">
+          {% for value, label in difficulties.items() %}
+          <label class="choice-card difficulty-card">
+            <input type="radio" name="difficulty" value="{{ value }}" required
+                   {% if settings.difficulty == value %}checked{% endif %}
+                   {% if errors.difficulty %}aria-invalid="true" aria-describedby="error-difficulty"{% endif %}>
+            <span class="choice-content">
+              <span class="choice-title">{{ label }}</span>
+              <span class="choice-description">{{ {'beginner':'직관적인 단서', 'normal':'단서 조합', 'expert':'여러 단계의 추론'}[value] }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if errors.difficulty %}<p id="error-difficulty" class="field-error">{{ errors.difficulty }}</p>{% endif %}
+      </fieldset>
+      <div class="settings-field">
+        <label for="theme">테마</label>
+        <input class="settings-input" type="text" id="theme" name="theme" value="{{ settings.theme }}"
+               maxlength="60" required placeholder="탐험하고 싶은 장소" list="theme-options"
+               {% if errors.theme %}aria-invalid="true" aria-describedby="error-theme"{% endif %}>
+        {% set themes = ['폐허가 된 성', '심해 연구소', '달 궤도 정거장'] %}
+        <datalist id="theme-options">{% for theme in themes %}<option value="{{ theme }}"></option>{% endfor %}</datalist>
+        {% if errors.theme %}<p id="error-theme" class="field-error">{{ errors.theme }}</p>{% endif %}
+        <div class="theme-shortcuts" data-theme-options hidden aria-label="추천 테마">
+          {% for theme in themes %}
+          <button type="button" data-theme="{{ theme }}">{{ theme }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="settings-field">
+        <div class="settings-label-row">
+          <label for="requests">추가 요청 <span class="field-optional">선택</span></label>
+          <span class="field-count" data-count-for="requests" aria-hidden="true" hidden></span>
+        </div>
+        <textarea class="settings-input" id="requests" name="requests" rows="3" maxlength="300"
+                  placeholder="예: 고요한 심해 정거장에서 구조 신호를 보내는 이야기. 공포 없이 관찰 위주로."
+                  {% if errors.requests %}aria-invalid="true" aria-describedby="error-requests"{% endif %}>{{ settings.requests }}</textarea>
+        {% if errors.requests %}<p id="error-requests" class="field-error">{{ errors.requests }}</p>{% endif %}
+      </div>
+      <div class="settings-submit">
+        <button class="button-primary settings-action" type="submit">설정 확인하기 <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+    <aside class="scenario-card" aria-labelledby="scenario-title">
+      <div class="scenario-art" aria-hidden="true"></div>
+      <div class="scenario-caption">
+        <p class="scenario-label">데모 시나리오</p>
+        <h2 id="scenario-title">폐허가 된 성</h2>
+        <p>달빛이 비친 성벽에 낯선 문양이 떠오른다. 닫힌 성문 너머로 나갈 실마리를 찾아라.</p>
+        <a href="{{ url_for('pages.demo') }}">데모 안내 보기 <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

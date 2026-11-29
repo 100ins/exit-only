@@ -1,0 +1,35 @@
+<nav class="theater-floorplan" aria-label="극장 평면도">
+  <div class="theater-floorplan-heading">
+    <h2>극장 평면도</h2>
+    {% if state.theater_sound_open %}<span>방음 통로 개방</span>{% endif %}
+  </div>
+  <div class="theater-floorplan-map" {% if theater_layout.power_on %}data-sound-corridor-open{% endif %}>
+    <div class="theater-map-walls" aria-hidden="true">
+      {% for connection, a, b in [('upper-left', 'props', 'booth'), ('upper-right', 'booth', 'sound'),
+                                  ('west', 'props', 'house'), ('middle', 'booth', 'wing'),
+                                  ('lower-left', 'house', 'wing'), ('bypass', 'house', 'sound')] %}
+        <i class="theater-map-line theater-map-{{ connection }}"
+           {% if not state.solved and ((theater_layout.current == a and b in theater_layout.reachable) or
+                                      (theater_layout.current == b and a in theater_layout.reachable)) %}data-active-path{% endif %}></i>
+      {% endfor %}
+    </div>
+    {% for key, place in theater_layout.rooms.items() %}
+      {% set here = key == theater_layout.current %}
+      {% set locked = key == 'booth' and not theater_layout.booth_open %}
+      {% set reachable = key in theater_layout.reachable and not state.solved %}
+      <form class="theater-map-node theater-map-{{ key }}" method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+        {{ stage_field() }}
+        <input type="hidden" name="action" value="walk">
+        <input type="hidden" name="target" value="{{ key }}">
+        <button type="submit" {% if here %}aria-current="location"{% endif %} {% if locked %}data-room-locked{% endif %} {% if not reachable %}disabled{% endif %}>
+          <span class="theater-map-name">{{ place.name }}</span>
+          {% if here %}<small>현재 위치</small>
+          {% elif locked %}<small>발판 잠김</small>
+          {% elif key == 'sound' and not theater_layout.power_on %}<small>전원 차단</small>
+          {% elif reachable %}<span class="theater-map-arrow" aria-hidden="true">↗</span>
+          {% endif %}
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+</nav>

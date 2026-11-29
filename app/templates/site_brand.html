@@ -1,0 +1,8 @@
+{% set site_name = "EXIT ONLY" %}
+
+{% macro home_wordmark() -%}
+  <a class="wordmark" href="{{ url_for('pages.index') }}" aria-label="{{ site_name }} 홈">
+    <span class="brand-exit-icon" aria-hidden="true"><i></i></span>
+    <span class="brand-exit-label" lang="en">{{ site_name }}</span>
+  </a>
+{%- endmacro %}

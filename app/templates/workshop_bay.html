@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}나디르 정거장 · 심해 방탈출{% endblock %}
+{% block body_class %}bay-page{% endblock %}
+{% block head %}
+  <meta name="theme-color" content="#071318">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workshop_bay.css') }}">
+  <script src="{{ url_for('static', filename='js/workshop_bay.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="bay" id="bay" data-action-url="{{ action_url }}" data-reset-url="{{ reset_url }}">
+  <script id="bay-initial" type="application/json">{{ initial | tojson }}</script>
+  <header class="bay-heading">
+    <div>
+      <h1>나디르 정거장</h1>
+      <p>정전으로 정비실에 갇혔습니다. 압력을 맞추고 해치를 열어 탈출하세요.</p>
+    </div>
+    <div class="bay-heading-tools">
+      <div class="bay-depth"><span>현재 수심</span><strong>3,280 <small>m</small></strong></div>
+      <button type="button" class="bay-sound" id="bay-sound" aria-pressed="false">소리</button>
+    </div>
+  </header>
+
+  <noscript><p class="bay-noscript">이 게임을 플레이하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+  <div class="bay-layout">
+    <div class="bay-left">
+      <section class="bay-monitor" aria-label="정비실과 장치 상태">
+        <div class="bay-monitor-bar">
+          <span><i aria-hidden="true"></i>정비실</span>
+          <span lang="en">NADIR &middot; DECK 04</span>
+        </div>
+        <div class="bay-scene" id="bay-scene">
+          <div class="bay-set" aria-hidden="true">
+            <div class="bay-wall"></div>
+            <div class="bay-ceiling"></div>
+            <div class="bay-deck"></div>
+            <div class="bay-rib bay-rib-left"></div>
+            <div class="bay-rib bay-rib-right"></div>
+            <div class="bay-light"></div>
+            <div class="bay-viewport"><div class="bay-ocean"><i></i><b></b></div></div>
+            <div class="bay-pipe bay-pipe-high"></div>
+            <div class="bay-pipe bay-pipe-low"></div>
+            <div class="bay-hatch-art">
+              <div class="bay-hatch-tunnel"></div>
+              <div class="bay-hatch-door"><i></i><b></b></div>
+              <div class="bay-hatch-frame"></div>
+            </div>
+            <div class="bay-locker-art"><i></i><b></b></div>
+            <div class="bay-console-art"><i></i><b></b></div>
+            <div class="bay-relay-art"><i></i><b></b></div>
+            <div class="bay-lever-art"><i></i></div>
+            <div class="bay-rail-art"><i></i></div>
+            <div class="bay-valve-art"><i></i></div>
+            <div class="bay-pump-art"><i></i><b></b></div>
+            <div class="bay-log-art"><i></i><b></b></div>
+            <div class="bay-cable-run bay-cable-manual"></div>
+            <div class="bay-cable-run bay-cable-panel"></div>
+            <div class="bay-cable-run bay-cable-pump"></div>
+            <div class="bay-mounted bay-mounted-battery"></div>
+            <div class="bay-mounted bay-mounted-wrench"></div>
+            <div class="bay-mounted bay-mounted-fuse"></div>
+            <div class="bay-equipment-light"></div>
+          </div>
+          <div class="bay-hotspots" id="bay-hotspots" role="group" aria-label="조사할 장치"></div>
+        </div>
+        <dl class="bay-readouts">
+          <div><dt>압력</dt><dd id="bay-pressure">확인 중</dd></div>
+          <div><dt>제어판</dt><dd id="bay-power">확인 중</dd></div>
+          <div><dt>해치</dt><dd id="bay-hatch">확인 중</dd></div>
+        </dl>
+      </section>
+
+      <section class="bay-tray" aria-labelledby="bay-tray-title">
+        <div class="bay-tray-header">
+          <h2 id="bay-tray-title">장비</h2>
+          <p id="bay-inventory-hint">장비를 고른 뒤 사용할 장치를 선택하세요. 끌어다 놓아도 됩니다.</p>
+        </div>
+        <div class="bay-inventory" id="bay-inventory" aria-describedby="bay-inventory-hint"></div>
+      </section>
+    </div>
+
+    <aside class="bay-detail" aria-label="장치 상세">
+      <div class="bay-detail-head"><span>정비 기록</span><span id="bay-source"></span></div>
+      <div class="bay-detail-body">
+        <div class="bay-object" id="bay-object">
+          <p id="bay-object-state" class="bay-object-state" hidden></p>
+          <h2 id="bay-object-name">격실 조사</h2>
+          <p id="bay-object-description">살펴볼 장치를 선택하세요.</p>
+          <div id="bay-actions" class="bay-actions"></div>
+        </div>
+        <section class="bay-ending" id="bay-ending" hidden>
+          <span aria-hidden="true">✓</span>
+          <h2 id="bay-ending-title" tabindex="-1">탈출 성공</h2>
+          <p id="bay-ending-copy"></p>
+          <ol id="bay-ending-record" aria-label="탈출까지 실행한 행동"></ol>
+          <details class="bay-alternatives" id="bay-alternatives" hidden>
+            <summary>장비의 다른 쓰임 보기</summary>
+            <ul id="bay-alternatives-list"></ul>
+          </details>
+        </section>
+      </div>
+      <div class="bay-detail-foot">
+        <p id="bay-status" class="bay-status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <button type="button" class="bay-reset" id="bay-reset">다시 시작 <span aria-hidden="true">↺</span></button>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

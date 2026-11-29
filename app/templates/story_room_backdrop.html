@@ -1,0 +1,10 @@
+{% macro room_backdrop(architecture, classes="") %}
+  <div class="story-art {{ classes }}" data-architecture="{{ architecture }}" aria-hidden="true">
+    <div class="story-art-wall"></div>
+    <div class="story-art-floor"></div>
+    <div class="story-art-center"><i></i></div>
+    <div class="story-art-side story-art-left"></div>
+    <div class="story-art-side story-art-right"></div>
+    <div class="story-art-light"></div>
+  </div>
+{% endmacro %}

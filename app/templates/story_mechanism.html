@@ -1,0 +1,92 @@
+{% set labels = {
+  'patch': ['케이블 연결반', '신호 전송', '플러그를 끌어서 아래 단자에 꽂거나 플러그와 단자를 차례로 누르세요. 연결된 단자를 한 번 더 누르면 뺄 수 있습니다.'],
+  'circuit': ['전원 배선반', '전원 인가', '타일을 눌러 90°씩 회전시키고, 왼쪽 전원을 해당하는 오른쪽 출력에 연결하세요.'],
+  'latch': ['수동 해제 장치', '출구 열기', '안전 레버를 오른쪽 끝까지 당긴 뒤, 잠금 레버를 끝까지 밀어 여세요.']
+} %}
+{% set actions = {'patch': 'story_patch', 'circuit': 'story_route', 'latch': 'story_latch'} %}
+{% set instrument = labels[mechanism.kind] %}
+<section class="solo-device story-instrument" id="solo-device" aria-labelledby="solo-device-title"
+         data-solo-panel="{{ mechanism.kind }}" data-story-mechanism>
+  <script type="application/json" data-mechanism-settings>{{ mechanism | tojson }}</script>
+  <div class="story-instrument-heading">
+    <div>
+      <p class="story-instrument-label">{{ instrument[0] }}</p>
+      <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
+    </div>
+    {% if mechanism.kind != 'latch' %}<a class="solo-notes-jump" href="#solo-notes-title">기록 다시 보기 ↑</a>{% endif %}
+  </div>
+  <p class="story-instrument-instruction" id="story-instrument-instruction">
+    {% if mechanism.winch %}{{ device.instruction }}
+    {% else %}
+      {% if mechanism.kind != 'latch' %}{{ device.instruction }}<br>{% endif %}
+      {% if not fixed_room or mechanism.kind != 'circuit' %}{{ instrument[2] }}{% endif %}
+    {% endif %}
+  </p>
+  <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}" data-mechanism-form
+        aria-describedby="story-instrument-instruction">
+    <input type="hidden" name="token" value="{{ form_token }}">
+    <input type="hidden" name="stage" value="{{ state.stage }}">
+    <input type="hidden" name="action" value="{{ actions[mechanism.kind] }}">
+    <input type="hidden" name="value" value="">
+    {% if mechanism.kind == 'patch' %}
+      {% set socket_count = mechanism.socket_count | default(3) %}
+      <div class="story-machine story-patch" data-patch-board
+           style="--plug-columns: {{ mechanism.options | length }}; --socket-columns: {{ socket_count }};">
+        <canvas data-cable-canvas aria-hidden="true"></canvas>
+        <div class="story-patch-bank story-patch-plugs" role="group" aria-label="방송 신호 플러그">
+          {% for option in mechanism.options %}
+            <button type="button" class="story-plug" data-cable="{{ loop.index0 }}" aria-pressed="false">
+              <span class="story-plug-name">{{ option }}</span>
+              <span class="story-plug-tip" aria-hidden="true"></span>
+            </button>
+          {% endfor %}
+        </div>
+        <div class="story-patch-bank story-patch-sockets" role="group" aria-label="순서대로 배치된 단자">
+          {% for index in range(socket_count) %}
+            <button type="button" class="story-socket" data-socket="{{ index }}">
+              <span class="story-socket-tip" aria-hidden="true"></span>
+              <span class="story-socket-number">{{ index + 1 }}번 단자</span>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    {% elif mechanism.kind == 'circuit' %}
+      <div class="story-machine story-circuit" data-circuit-grid role="group" aria-label="전원 배선 타일"></div>
+    {% else %}
+      <div class="story-machine story-latch" data-latch-board>
+        <div class="story-latch-housing" aria-hidden="true">
+          <span class="story-latch-leaf story-latch-leaf-left"></span>
+          <span class="story-latch-leaf story-latch-leaf-right"></span>
+          <span class="story-latch-bolt story-latch-bolt-safety"></span>
+          <span class="story-latch-bolt story-latch-bolt-lock"></span>
+        </div>
+        <div class="story-latch-controls">
+          <label>
+            <span>안전 레버 <output data-latch-output="0">잠김</output></span>
+            <input type="range" min="0" max="100" value="0" step="5" data-latch-handle="0">
+          </label>
+          <label>
+            <span>잠금 레버 <output data-latch-output="1">대기</output></span>
+            <input type="range" min="0" max="100" value="0" step="5" data-latch-handle="1" disabled>
+          </label>
+          {% if mechanism.winch %}
+            <div class="story-winch">
+              <button class="solo-control" type="button" data-shutter-winch disabled>
+                <span class="story-winch-wheel" aria-hidden="true"></span> 권양기 감기
+              </button>
+              <progress aria-label="셔터 개방률" max="100" value="0" data-shutter-progress></progress>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="story-instrument-actions">
+      <p class="story-instrument-status" role="status" data-mechanism-status></p>
+      <div class="story-instrument-controls">
+        <button type="button" class="solo-control story-instrument-reset" data-mechanism-reset {% if mechanism.kind == 'latch' %}hidden{% endif %}>초기화</button>
+        <button type="submit" class="solo-control solo-control-primary" data-mechanism-submit disabled>{{ '통로로 나가기' if mechanism.winch else instrument[1] }} <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <noscript><p>장치를 조작하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </form>
+</section>

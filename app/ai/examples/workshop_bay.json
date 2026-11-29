@@ -1,0 +1,152 @@
+{
+  "observations": {
+    "locker": "침수 대비용 장비가 잠금쇠 안쪽에 있다. 보관함 손잡이는 전원 없이도 움직인다.",
+    "hatch": "수심 표시 옆에 압력차 경고등이 있다. 잠금장치에는 레버 연결부와 전기 구동부가 나란히 붙어 있다.",
+    "console": "금이 간 퓨즈 소켓에 중계기 표시가 찍혀 있다. 평형 펌프에서 오는 확인선도 이곳으로 이어진다.",
+    "rail": "난간 안쪽에 닳은 고리 자국이 있다. 레버를 끝까지 당기면 손잡이가 고리 옆에 닿는다.",
+    "lever": "손을 놓으면 다시 튀어 오르는 스프링식 레버다. 손잡이와 프레임 사이에 두꺼운 받침을 끼울 틈이 있다.",
+    "valve": "격실 안팎의 압력을 잇는 관이다. 손잡이는 부러졌지만 육각 회전축은 그대로다.",
+    "relay": "중계기 전원 단자에 예비 배터리 그림이 인쇄돼 있다. 출력선은 펌프와 제어판 쪽으로 갈라진다.",
+    "pump": "펌프 전원선이 중계기에서 끊어져 있다. 전원을 복구하면 수동 밸브 없이 압력을 맞출 수 있다.",
+    "log": "주 전원 단선으로 자동 평형이 중단됐다. 제어판은 펌프의 평형 확인을 받은 뒤 부팅한다. 수동 계통은 레버에 연결돼 있다.",
+    "cable": "절연된 선 끝에 금속 고리가 달려 있다. 장비를 연결하거나 당겨진 부품을 붙들어 둘 수 있다.",
+    "battery": "충전 표시가 켜져 있다. 케이스는 레버 프레임 틈에 들어갈 만큼 작고 단단하다.",
+    "wrench": "육각 너트와 축에 맞는 정비 렌치다. 손잡이에 평형 밸브의 규격과 같은 숫자가 보인다.",
+    "fuse": "전력 차단용 예비 퓨즈다. 머리의 노란 띠가 제어판 소켓 안쪽 표시와 같다."
+  },
+  "actions": [
+    {
+      "id": "open_locker", "object": "locker", "tool": null, "label": "잠금쇠를 젖혀 보관함 열기",
+      "description": "전원 없이도 움직이는 잠금쇠를 손으로 젖힌다.", "result": "보관함이 열렸다. 케이블, 배터리, 렌치, 퓨즈가 보인다.",
+      "requires": {"locker": "closed"}, "effects": {"locker": "open"}
+    },
+    {
+      "id": "take_cable", "object": "locker", "tool": null, "label": "케이블 챙기기",
+      "description": "고리가 달린 절연 케이블을 집는다.", "result": "케이블을 집었다.",
+      "requires": {"locker": "open", "cable": "stowed"}, "effects": {"cable": "carried"}
+    },
+    {
+      "id": "take_battery", "object": "locker", "tool": null, "label": "예비 배터리 챙기기",
+      "description": "충전 표시가 켜진 배터리를 꺼낸다.", "result": "예비 배터리를 집었다.",
+      "requires": {"locker": "open", "battery": "stowed"}, "effects": {"battery": "carried"}
+    },
+    {
+      "id": "take_wrench", "object": "locker", "tool": null, "label": "정비 렌치 챙기기",
+      "description": "짧고 단단한 육각 렌치를 집는다.", "result": "정비 렌치를 집었다.",
+      "requires": {"locker": "open", "wrench": "stowed"}, "effects": {"wrench": "carried"}
+    },
+    {
+      "id": "take_fuse", "object": "locker", "tool": null, "label": "예비 퓨즈 챙기기",
+      "description": "노란 띠가 둘린 예비 퓨즈를 꺼낸다.", "result": "예비 퓨즈를 집었다.",
+      "requires": {"locker": "open", "fuse": "stowed"}, "effects": {"fuse": "carried"}
+    },
+    {
+      "id": "balance_valve", "object": "valve", "tool": "wrench", "label": "렌치로 밸브 열기",
+      "description": "부러진 손잡이 대신 렌치를 육각 축에 물려 돌린다.", "result": "공기가 관을 지나며 압력이 맞춰졌다. 해치의 압력차 경고등이 꺼졌다.",
+      "requires": {"wrench": "carried", "valve": "closed", "pressure": "unequal"},
+      "effects": {"valve": "open", "pressure": "equal"}
+    },
+    {
+      "id": "pull_lever", "object": "lever", "tool": null, "label": "수동 레버 당기기",
+      "description": "스프링을 이기고 손잡이를 끝까지 끌어당긴다.", "result": "연결 봉이 움직였다. 손을 떼면 레버가 돌아올 듯 팽팽하다.",
+      "requires": {"lever": "idle"}, "effects": {"lever": "held"}
+    },
+    {
+      "id": "release_lever", "object": "lever", "tool": null, "label": "레버 놓기",
+      "description": "손잡이를 천천히 원래 자리로 보내 준다.", "result": "스프링이 레버를 원래 위치로 돌렸다.",
+      "requires": {"lever": "held"}, "effects": {"lever": "idle"}
+    },
+    {
+      "id": "tie_rail", "object": "rail", "tool": "cable", "label": "케이블로 레버를 난간에 고정",
+      "description": "케이블의 고리를 난간과 당긴 레버에 각각 건다.", "result": "케이블이 팽팽해졌다. 손을 떼도 레버가 돌아오지 않는다.",
+      "requires": {"cable": "carried", "lever": "held"}, "effects": {"cable": "rail", "lever": "secured"}
+    },
+    {
+      "id": "untie_rail", "object": "rail", "tool": "cable", "label": "난간에서 케이블 회수",
+      "description": "레버를 손으로 잡고 고리를 벗긴다.", "result": "케이블을 되찾았다. 레버에는 계속 힘을 주고 있다.",
+      "requires": {"cable": "rail", "lever": "secured", "hatch": "locked"},
+      "effects": {"cable": "carried", "lever": "held"}
+    },
+    {
+      "id": "brace_with_battery", "object": "lever", "tool": "battery", "label": "배터리로 레버 받치기",
+      "description": "배터리 케이스를 레버와 프레임 사이에 가로로 끼운다.", "result": "배터리 케이스가 스프링을 버틴다. 레버를 붙들 필요가 없다.",
+      "requires": {"battery": "carried", "lever": "held"}, "effects": {"battery": "lever", "lever": "secured"}
+    },
+    {
+      "id": "recover_battery_brace", "object": "lever", "tool": "battery", "label": "받침으로 쓰던 배터리 회수",
+      "description": "한 손으로 레버를 붙들고 배터리 케이스를 빼낸다.", "result": "배터리를 다시 사용할 수 있다. 레버는 손으로 잡고 있다.",
+      "requires": {"battery": "lever", "lever": "secured", "hatch": "locked"},
+      "effects": {"battery": "carried", "lever": "held"}
+    },
+    {
+      "id": "power_relay", "object": "relay", "tool": "battery", "label": "중계기에 배터리 연결",
+      "description": "배터리를 중계기 안쪽 전원 단자에 밀어 넣는다.", "result": "중계기 표시등이 켜졌다. 펌프 전원선까지 이으면 전력을 보낼 수 있다.",
+      "requires": {"battery": "carried", "relay": "offline"}, "effects": {"battery": "relay", "relay": "online"}
+    },
+    {
+      "id": "cut_relay", "object": "relay", "tool": "battery", "label": "중계기에서 배터리 분리",
+      "description": "중계기에 물린 예비 배터리를 분리한다.", "result": "중계기 전원이 꺼졌다. 배터리를 되찾았다.",
+      "requires": {"battery": "relay", "relay": "online", "pump": "off", "console": "offline"},
+      "effects": {"battery": "carried", "relay": "offline"}
+    },
+    {
+      "id": "connect_pump", "object": "pump", "tool": "cable", "label": "끊어진 펌프 전원선 잇기",
+      "description": "케이블로 중계기 출력과 펌프 입력을 잇는다.", "result": "펌프 모터가 짧게 진동하며 돌아가기 시작했다.",
+      "requires": {"cable": "carried", "relay": "online", "pump": "off"},
+      "effects": {"cable": "pump", "pump": "running"}
+    },
+    {
+      "id": "balance_pump", "object": "pump", "tool": null, "label": "펌프 평형 스위치 누르기",
+      "description": "펌프를 평형 모드로 돌려 계기 바늘이 모이는지 본다.", "result": "압력계 두 바늘이 같은 위치에 닿았다. 평형 확인등이 켜졌다.",
+      "requires": {"pump": "running", "pressure": "unequal"}, "effects": {"pressure": "equal"}
+    },
+    {
+      "id": "disconnect_pump", "object": "pump", "tool": "cable", "label": "펌프 전원선에서 케이블 회수",
+      "description": "평형 펌프에 달아 둔 케이블을 빼낸다.", "result": "펌프가 멎었다. 맞춰 둔 압력은 유지되고 케이블은 다시 쓸 수 있다.",
+      "requires": {"cable": "pump", "pump": "running"}, "effects": {"cable": "carried", "pump": "off"}
+    },
+    {
+      "id": "restore_console", "object": "console", "tool": "fuse", "label": "제어판 퓨즈를 교체해 재부팅",
+      "description": "펌프가 보낸 평형 신호가 들어온 상태에서 노란 띠 소켓에 퓨즈를 끼운다.",
+      "result": "제어판이 켜졌다. 화면에 해치 수동 잠금과 전기 구동부 상태가 표시된다.",
+      "requires": {"fuse": "carried", "console": "offline", "relay": "online", "pump": "running", "pressure": "equal"},
+      "effects": {"fuse": "console", "console": "online"}
+    },
+    {
+      "id": "recover_fuse", "object": "console", "tool": "fuse", "label": "제어판을 끄고 퓨즈 회수",
+      "description": "제어판을 끄고 소켓에 끼운 퓨즈를 뺀다.", "result": "제어판이 꺼졌다. 퓨즈를 되찾았다.",
+      "requires": {"fuse": "console", "console": "online", "hatch": "locked"},
+      "effects": {"fuse": "carried", "console": "offline"}
+    },
+    {
+      "id": "unlock_mechanical", "object": "hatch", "tool": null, "label": "수동 걸쇠를 밀어 해치 열기",
+      "description": "레버에 힘이 유지된 상태에서 해치 바깥 걸쇠를 민다.", "result": "수동 걸쇠가 옆으로 밀렸다. 해치가 열렸다.",
+      "requires": {"hatch": "locked", "lever": "secured", "pressure": "equal"}, "effects": {"hatch": "mechanical"}
+    },
+    {
+      "id": "unlock_electrical", "object": "hatch", "tool": null, "label": "구동기에 해치 개방 신호 보내기",
+      "description": "살아난 해치 화면에서 개방 신호를 보낸다.", "result": "해치 구동기가 움직이며 전기식 잠금쇠가 풀렸다.",
+      "requires": {"hatch": "locked", "console": "online", "pressure": "equal"}, "effects": {"hatch": "electrical"}
+    },
+    {
+      "id": "lock_mechanical", "object": "hatch", "tool": null, "label": "수동으로 해치 다시 닫기",
+      "description": "해치를 닫고 수동 걸쇠를 원위치한다.", "result": "해치가 다시 잠겼다. 레버에 설치한 장비를 회수할 수 있다.",
+      "requires": {"hatch": "mechanical"}, "effects": {"hatch": "locked"}
+    },
+    {
+      "id": "lock_electrical", "object": "hatch", "tool": null, "label": "해치 닫힘 신호 보내기",
+      "description": "전원을 유지한 채 해치를 닫는다.", "result": "해치가 다시 잠겼다. 제어판을 안전하게 끌 수 있다.",
+      "requires": {"hatch": "electrical"}, "effects": {"hatch": "locked"}
+    },
+    {
+      "id": "escape_mechanical", "object": "hatch", "tool": null, "label": "수동 해치로 탈출",
+      "description": "열린 해치를 밀고 구조 통로로 넘어간다.", "result": "누설 없이 압력이 유지되는 사이 구조 통로에 도달했다.",
+      "requires": {"exit": "inside", "hatch": "mechanical"}, "effects": {"exit": "mechanical"}
+    },
+    {
+      "id": "escape_electrical", "object": "hatch", "tool": null, "label": "전기 해치로 탈출",
+      "description": "구동기가 들어 올린 해치를 지나 구조 통로로 넘어간다.", "result": "구동기 조명이 열린 통로를 비춘다. 정비 격실에서 빠져나왔다.",
+      "requires": {"exit": "inside", "hatch": "electrical"}, "effects": {"exit": "electrical"}
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "story_room_backdrop.html" import room_backdrop %}
+{% block title %}내 방탈출 만들기 · {{ site_name }}{% endblock %}
+{% block body_class %}story-setup-page{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/story_room.css') }}">
+  <script defer src="{{ url_for('static', filename='js/story_room.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="story-setup wrap">
+  <section class="story-create" aria-labelledby="story-title">
+    <div class="story-create-copy">
+      <p class="story-overline">1인 방탈출</p>
+      <h1 id="story-title">어디에서<br>탈출할까요?</h1>
+      <p class="story-description">장소나 사건을 한 줄로 적어 보세요. Gemini가 이야기와 단서를 만들면, 그 방에서 바로 플레이할 수 있어요.</p>
+      <form method="post" action="{{ url_for('story_room.generate') }}" class="story-generation-form">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label for="setting">원하는 배경 또는 사건</label>
+        <textarea id="setting" name="setting" rows="3" maxlength="240" minlength="2" required aria-describedby="setting-example{% if error %} story-error{% endif %}">{{ setting }}</textarea>
+        <p id="setting-example" class="story-field-help">예시 · 비가 새는 폐극장에서 마지막 공연을 앞두고 무대 감독이 사라졌어.</p>
+        {% if error %}<p id="story-error" class="story-error" role="alert">{{ error }}</p>{% endif %}
+        <div class="story-create-actions">
+          <button type="submit" class="button-primary">내 방탈출 만들기 <span aria-hidden="true">→</span></button>
+          <button type="submit" formaction="{{ url_for('story_room.generate_picture') }}" class="button-secondary" data-picture>그림과 함께 만들기 <span aria-hidden="true">↗</span></button>
+          {% if has_room %}<a href="{{ url_for('story_room.play_room') }}">최근 방으로 돌아가기</a>{% endif %}
+        </div>
+        <p class="story-loading" role="status" hidden>이야기와 단서를 만들고, 플레이가 가능한지 확인 중이에요.</p>
+      </form>
+    </div>
+    <div class="story-preview">
+      {{ room_backdrop('theater', 'story-preview-art') }}
+      <div class="story-preview-note"><span>예제 장면</span><strong>비에 젖은 폐극장</strong></div>
+    </div>
+  </section>
+  <section class="story-samples" aria-labelledby="story-samples-title">
+    <div><h2 id="story-samples-title">예제로 먼저 체험하기</h2><p>두 분위기의 방에서 조사와 탈출을 해볼 수 있어요.</p></div>
+    <div class="story-sample-actions">
+      {% for name, label in samples.items() %}
+        <form method="post" action="{{ url_for('story_room.sample', name=name) }}">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button type="submit" class="button-secondary">{{ label }} <span aria-hidden="true">↗</span></button>
+        </form>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

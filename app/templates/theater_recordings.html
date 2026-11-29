@@ -1,0 +1,62 @@
+<section class="solo-device theater-recordings" id="solo-device" aria-labelledby="solo-device-title" data-theater-recordings>
+  <script type="application/json" data-recording-cues>{{ theater_layout.recordings | tojson }}</script>
+  {% if state.theater_sound_open %}
+    <div class="theater-recording-open">
+      <div>
+        <h2 id="solo-device-title" tabindex="-1">감독의 음성 기록</h2>
+        <p>{{ theater_layout.director_recording }}</p>
+      </div>
+      <audio controls preload="none" aria-label="감독의 음성 기록">
+        <source src="{{ url_for('static', filename='audio/theater-director.wav') }}" type="audio/wav">
+      </audio>
+      {{ action('next', '방음문을 열고 배전실로 →', 'solo-control solo-control-primary') }}
+    </div>
+  {% else %}
+    <div class="theater-recording-heading">
+      <div>
+        <h2 id="solo-device-title" tabindex="-1">테이프 동기화 장치</h2>
+        <p>두 녹음에 함께 찍힌 짧은 종 두 번을 같은 세로줄에 맞추세요.</p>
+      </div>
+      <span class="theater-recording-power"><i aria-hidden="true"></i> 전원 연결</span>
+    </div>
+    <ul class="theater-recording-key" aria-label="파형 표식">
+      <li><i data-signal="bell" aria-hidden="true"></i> 짧은 종</li>
+      <li><i data-signal="double" aria-hidden="true"></i> 짧은 종 두 번</li>
+      <li><i data-signal="voice" aria-hidden="true"></i> 목소리</li>
+    </ul>
+    <div class="theater-tapes">
+      {% for track in theater_layout.recordings %}
+        {% set track_index = loop.index0 %}
+        <div class="theater-tape" data-recording-track="{{ track_index }}">
+          <div class="theater-tape-heading">
+            <h3>{{ track.name }}</h3>
+            <button class="solo-control" type="button" data-recording-play="{{ track_index }}" aria-label="{{ track.name }} 듣기">듣기</button>
+          </div>
+          <div class="theater-wave" role="list" aria-label="{{ track.name }} 파형">
+            {% set signals = {'bell': '짧은 종', 'double': '짧은 종 두 번', 'rain': '빗소리', 'voice': '목소리'} %}
+            {% for tick, signal in track.cues %}
+              {% set mark = tick + (state.theater_sound_offset | default(0) if track_index else 0) %}
+              <span role="listitem" class="theater-wave-cue" data-recording-cue="{{ tick }}" data-signal="{{ signal }}" style="--cue-column: {{ mark + 3 }}">
+                <span class="solo-sr" data-recording-mark>{{ mark }}번 눈금, {{ signals[signal] }}</span>
+                <i aria-hidden="true"></i>
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <div class="theater-wave-scale" aria-hidden="true">
+        {% for tick in range(-2, 17) %}<span>{{ tick if tick % 3 == 0 else '' }}</span>{% endfor %}
+      </div>
+    </div>
+    <form class="theater-recording-controls" data-recording-form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+      {{ stage_field() }}
+      <input type="hidden" name="action" value="match_recordings">
+      <label>
+        <span>잡음 기준 녹음 이동 <output data-recording-offset>{{ state.theater_sound_offset | default(0) }}칸</output></span>
+        <input type="range" aria-label="잡음 기준 녹음 이동" min="{{ -theater_layout.recording_shift }}" max="{{ theater_layout.recording_shift }}" name="value"
+               value="{{ state.theater_sound_offset | default(0) }}" data-recording-shift>
+      </label>
+      <button class="solo-control solo-control-primary" type="submit">동기화 확인</button>
+    </form>
+  {% endif %}
+</section>

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}심해 정거장 · {{ site_name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workshop.css') }}">
+  <script src="{{ url_for('static', filename='js/workshop.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}workshop-page{% endblock %}
+{% block content %}
+<div class="workshop" id="workshop" data-action-url="{{ action_url }}" data-reset-url="{{ reset_url }}">
+  <script id="workshop-initial" type="application/json">{{ initial|tojson }}</script>
+  <header class="workshop-heading">
+    <div class="workshop-mission">
+      <p class="workshop-eyebrow" lang="en"><span></span>NADIR STATION / DECK 04</p>
+      <h1>심해 정거장</h1>
+      <p>정전으로 격실에 갇혔습니다. 남은 장비를 활용해 해치를 열고 탈출하세요.</p>
+    </div>
+    <div class="workshop-depth" aria-label="현재 수심 3,280미터">
+      <span lang="en">CURRENT DEPTH</span>
+      <strong>3,280 <small>m</small></strong>
+    </div>
+  </header>
+
+  <noscript><p class="workshop-noscript">이 게임을 플레이하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+  <div class="workshop-layout">
+    <section class="workshop-board" aria-label="정거장 격실">
+      <div class="workshop-board-head">
+        <span><span class="workshop-live-dot" aria-hidden="true"></span>격실 카메라</span>
+        <span lang="en">CAM 04</span>
+      </div>
+      <div class="workshop-scene" id="workshop-scene">
+        <div class="workshop-set" aria-hidden="true">
+          <div class="workshop-ceiling"></div>
+          <div class="workshop-wall"></div>
+          <div class="workshop-floor"></div>
+          <div class="workshop-port"><i></i></div>
+          <div class="workshop-upper-light"></div>
+          <div class="workshop-locker-art"><i></i></div>
+          <div class="workshop-hatch"><i></i><b></b></div>
+          <div class="workshop-conduit"></div>
+          <div class="workshop-panel-art"><i></i><b></b></div>
+          <div class="workshop-lever-art"><i></i></div>
+          <div class="workshop-rail-art"></div>
+          <div class="workshop-cable-art"></div>
+          <div class="workshop-battery-art"><i></i></div>
+        </div>
+        <div class="workshop-hotspots" id="workshop-hotspots" role="group" aria-label="조사할 대상"></div>
+      </div>
+      <div class="workshop-readouts" aria-label="격실 장치 상태">
+        <div><span>해치</span><strong id="workshop-hatch-status">확인 중</strong></div>
+        <div><span>레버</span><strong id="workshop-lever-status">확인 중</strong></div>
+        <div><span>제어판</span><strong id="workshop-panel-status">확인 중</strong></div>
+      </div>
+    </section>
+
+    <aside class="workshop-inspector" aria-labelledby="workshop-object-title">
+      <div class="workshop-inspector-head"><span lang="en">FIELD INSPECTION</span><span id="workshop-source"></span></div>
+      <div class="workshop-inspector-content">
+        <div class="workshop-inspection-icon" id="workshop-object-icon" aria-hidden="true"><i></i></div>
+        <h2 id="workshop-object-title">격실 조사</h2>
+        <p class="workshop-object-description" id="workshop-object-description">장치를 조사하고 사용할 수 있는 행동을 선택하세요.</p>
+        <p class="workshop-object-state" id="workshop-object-state" hidden></p>
+        <div class="workshop-actions" id="workshop-actions"></div>
+      </div>
+      <section class="workshop-escape" id="workshop-escape" hidden>
+        <span class="workshop-escape-check" aria-hidden="true">✓</span>
+        <h2 id="workshop-escape-title" tabindex="-1">탈출 성공</h2>
+        <p id="workshop-escape-route"></p>
+      </section>
+      <div class="workshop-console">
+        <p class="workshop-message" id="workshop-message" role="status" aria-live="polite" aria-atomic="true"></p>
+        <button class="workshop-reset" id="workshop-reset" type="button">다시 시작</button>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

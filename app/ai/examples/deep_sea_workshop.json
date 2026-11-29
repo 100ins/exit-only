@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "id": "open_locker", "object": "locker", "label": "보관함 열기",
+      "description": "정비함의 잠금쇠를 젖힌다.",
+      "result": "보관함 안에서 고정 케이블과 충전된 예비 배터리를 발견했어요.",
+      "requires": {"locker": "closed"}, "effects": {"locker": "open"}
+    },
+    {
+      "id": "take_cable", "object": "locker", "label": "고정 케이블 꺼내기",
+      "description": "양쪽 끝에 걸쇠가 달린 케이블을 챙긴다.",
+      "result": "케이블을 꺼냈어요. 레버와 난간 사이에 걸어 둘 수 있어요.",
+      "requires": {"locker": "open", "cable": "stowed"}, "effects": {"cable": "loose"}
+    },
+    {
+      "id": "take_battery", "object": "locker", "label": "예비 배터리 꺼내기",
+      "description": "충전 표시등이 켜진 예비 전원을 꺼낸다.",
+      "result": "배터리를 꺼냈어요. 제어판과 같은 규격이고, 무거운 금속 케이스에 들어 있어요.",
+      "requires": {"locker": "open", "battery": "stowed"}, "effects": {"battery": "charged"}
+    },
+    {
+      "id": "pull_lever", "object": "lever", "label": "수동 레버 당기기",
+      "description": "레버를 끝까지 당긴다. 손을 놓으면 스프링이 되돌아간다.",
+      "result": "해치 잠금쇠가 물러났어요. 해치로 가려면 레버가 당겨진 상태를 유지해야 해요.",
+      "requires": {"lever": "idle"}, "effects": {"lever": "held"}
+    },
+    {
+      "id": "anchor_cable", "object": "rail", "label": "난간에 케이블 걸기",
+      "description": "당긴 레버와 고정 난간을 케이블로 연결한다.",
+      "result": "케이블이 팽팽해졌어요. 손을 떼도 레버가 돌아가지 않아요.",
+      "requires": {"lever": "held", "cable": "loose"}, "effects": {"lever": "secured", "cable": "attached"}
+    },
+    {
+      "id": "wedge_battery", "object": "lever", "label": "배터리를 레버 안쪽에 받치기",
+      "description": "단단한 배터리 케이스를 스프링 레버와 프레임 사이에 끼운다.",
+      "result": "배터리 케이스가 레버를 받쳐 해치 잠금쇠가 열린 상태로 유지돼요.",
+      "requires": {"lever": "held", "battery": "charged"}, "effects": {"lever": "secured", "battery": "wedged"}
+    },
+    {
+      "id": "retrieve_battery", "object": "lever", "label": "레버에서 배터리 빼기",
+      "description": "배터리를 빼고 레버를 원래 자리로 돌려놓는다.",
+      "result": "배터리를 되찾았어요. 해치의 수동 잠금쇠가 다시 걸렸어요.",
+      "requires": {"lever": "secured", "battery": "wedged"}, "effects": {"lever": "idle", "battery": "charged"}
+    },
+    {
+      "id": "power_panel", "object": "panel", "label": "비상 전원 연결하기",
+      "description": "예비 배터리를 제어판 아래쪽 정비 단자에 꽂는다.",
+      "result": "제어판에 전원이 들어왔어요. 전기식 해치 해제가 가능해요.",
+      "requires": {"battery": "charged", "panel": "offline"}, "effects": {"battery": "connected", "panel": "powered"}
+    },
+    {
+      "id": "exit_mechanical", "object": "hatch", "label": "수동 해제된 해치 통과하기",
+      "description": "레버가 고정된 동안 해치를 밀고 다음 격실로 건너간다.",
+      "result": "고정된 레버 덕분에 해치가 열린 채 유지됐어요. 탈출에 성공했어요.",
+      "requires": {"exit": "inside", "lever": "secured"}, "effects": {"exit": "mechanical"}
+    },
+    {
+      "id": "exit_electrical", "object": "hatch", "label": "전기 잠금을 풀고 나가기",
+      "description": "복구된 제어판으로 해치 잠금을 해제하고 밖으로 나간다.",
+      "result": "전원이 돌아온 제어판이 해치를 열었어요. 탈출에 성공했어요.",
+      "requires": {"exit": "inside", "panel": "powered"}, "effects": {"exit": "electrical"}
+    }
+  ]
+}

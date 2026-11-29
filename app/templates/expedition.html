@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ scene.title if scene else '원정' }} · {{ site_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/expedition.css') }}">{% endblock %}
+{% block body_class %}expedition-page{% endblock %}
+{% macro act(which, role, label, style='exp-secondary') %}
+  <form method="post" action="{{ url_for('.act') }}">
+    <input type="hidden" name="action" value="{{ which }}"><input type="hidden" name="role" value="{{ role }}">
+    <button type="submit" class="{{ style }}">{{ label }}</button>
+  </form>
+{% endmacro %}
+{% macro show_key(entries, label) %}
+  <dl class="exp-key" aria-label="{{ label }}">
+    {% for item in entries %}<div data-key-symbol="{{ item.symbol }}" data-key-digit="{{ item.digit }}"><dt>{{ item.symbol }}</dt><dd>{{ item.digit }}</dd></div>{% endfor %}
+  </dl>
+{% endmacro %}
+{% block content %}
+{% if problem %}
+  <section class="wrap exp-empty">
+    {% if problem == 'missing' %}
+      <h1>원정 준비 중</h1>
+      <p>게임 생성과 검증이 끝나면 이곳에서 원정을 시작할 수 있어요.</p>
+    {% elif problem == 'generation_failed' %}
+      <h1>원정 생성 실패</h1>
+      <p>이번 생성 요청으로 플레이할 게임을 준비하지 못했어요.</p>
+    {% elif problem == 'saved_draft' %}
+      <h1>저장된 원정 초안</h1>
+      <p>이전 검증에서 멈춘 원정이에요. 저장된 단서를 고쳐 탈출까지 확인할 수 있어요.</p>
+      {% for message in get_flashed_messages(category_filter=['recovery']) %}
+        <p class="exp-feedback" role="status">{{ message }}</p>
+      {% endfor %}
+      <form method="post" action="{{ url_for('.recover') }}">
+        <button class="exp-primary" type="submit">추가 API 호출 없이 복구하기</button>
+      </form>
+    {% elif problem == 'invalid_draft' %}
+      <h1>원정 검증 실패</h1>
+      <p>저장된 초안에서 게임 규칙에 맞는 단서를 구성할 수 없었어요.</p>
+    {% elif problem == 'failed_playtest' %}
+      <h1>원정 검증 실패</h1>
+      <p>화면에 나온 단서로 탈출하는 과정을 검증하던 중 문제가 발견되어 게시를 중단했어요.</p>
+    {% else %}
+      <h1>원정 검증 실패</h1>
+      <p>생성된 게임 데이터를 확인할 수 없어 원정을 시작할 수 없어요.</p>
+    {% endif %}
+    <div class="exp-actions">
+      {% if request.blueprint == 'expedition' %}
+        <a class="button-primary" href="{{ url_for('solo_sample.index') }}">1인 로컬 샘플 플레이</a>
+      {% endif %}
+      <a class="button-secondary" href="{{ url_for('pages.index') }}">메인으로</a>
+    </div>
+  </section>
+{% else %}
+{% set solo = scene.player_count == 1 %}
+<section class="exp-scene motif-{{ scene.visual.motif }} lighting-{{ scene.visual.lighting }}" data-player-count="{{ scene.player_count }}" style="--scene-base: {{ scene.visual.background }}; --scene-accent: {{ scene.visual.accent }}">
+  <div class="wrap exp-wrap">
+    <header class="exp-heading">
+      <p class="exp-subtitle">{{ scene.source }} · {{ '1인 탐험' if solo else '2인 협동' }}</p>
+      <h1>{{ scene.title }}</h1>
+      <p>{{ scene.objective }}</p>
+    </header>
+    {% for message in get_flashed_messages(category_filter=['expedition']) %}
+      <p class="exp-feedback" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if progress and progress.escaped|length == scene.player_count %}
+      <article class="exp-result" data-expedition-complete="{{ scene.player_count }}">
+        <div class="exp-result-mark" aria-hidden="true">✦</div>
+        <h2>{{ '탈출 성공' if solo else '공동 탈출 성공' }}</h2>
+        <p>{{ scene.ending }}</p>
+        <dl class="exp-stats">
+          <div><dt>탈출 인원</dt><dd>{{ progress.escaped|length }} / {{ scene.player_count }}</dd></div>
+          <div><dt>암호 오답</dt><dd>{{ progress.wrong }}회</dd></div>
+        </dl>
+        <div class="exp-actions"><form method="post" action="{{ url_for('.start') }}"><button class="exp-primary">다시 플레이</button></form><a class="exp-secondary" href="{{ url_for('pages.index') }}">메인으로</a></div>
+      </article>
+    {% else %}
+      <div class="exp-console">
+        <div class="exp-view {{ 'role-b' if progress and progress.role == 'B' else 'role-a' }}" aria-hidden="true">
+          <div class="exp-window"><div class="exp-field"><i></i><i></i><i></i></div></div>
+          <div class="exp-levels"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="exp-instruments"><i></i><i></i><i></i></div>
+        </div>
+        <div class="exp-briefing">
+          {% if progress %}
+            <p class="exp-subtitle">{% if not solo %}역할 {{ progress.role }} · {% endif %}현재 위치</p>
+            <h2>{{ scene.room.name }}</h2>
+            <p>{{ scene.room.description }}</p>
+          {% else %}
+            <p class="exp-subtitle">원정 브리핑</p>
+            <h2>임무 수신</h2>
+            <p>{{ scene.briefing }}</p>
+            <p class="exp-help">{% if solo %}두 장소를 조사하세요. 첫 장소에서 기록한 해독표는 다음 장소에서도 볼 수 있어요.{% else %}한 화면에서 A와 B를 전환해 두 방을 조사하세요. A가 장치를 켜면 B가 신호를 읽을 수 있어요.{% endif %}</p>
+            <form method="post" action="{{ url_for('.start') }}"><button class="exp-primary" type="submit">원정 시작 <span aria-hidden="true">→</span></button></form>
+          {% endif %}
+        </div>
+      </div>
+      {% if progress %}
+        <div class="exp-controls">
+          <aside class="exp-roles" aria-label="{{ '조사 장소' if solo else '담당 역할' }}">
+            <h2>{{ '조사 장소' if solo else '담당 역할' }}</h2>
+            {% for letter, name in scene.room_names|dictsort %}
+              <form method="post" action="{{ url_for('.act') }}">
+                <input type="hidden" name="action" value="switch"><input type="hidden" name="role" value="{{ letter }}">
+                <button type="submit" class="exp-role"{% if progress.role == letter %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>
+                  {% if not solo %}<b>{{ letter }}</b>{% endif %}
+                  <span>{{ name }}<small>{% if solo %}{{ '현재 위치' if progress.role == letter else '이곳으로 이동' }}{% else %}{{ '탈출 완료' if letter in progress.escaped else ('현재 조작 중' if progress.role == letter else '이 역할로 전환') }}{% endif %}</small></span>
+                </button>
+              </form>
+            {% endfor %}
+          </aside>
+          <article class="exp-station">
+            {% if progress.role in progress.escaped %}
+              <h2>탈출 완료</h2>
+              <p>남은 역할로 전환해 열린 출구로 이동하세요.</p>
+            {% elif progress.solved %}
+              <h2>출구 개방</h2>
+              <p>{{ '잠금이 풀렸습니다. 열린 출구를 통과하세요.' if solo else '두 방의 잠금이 해제됐습니다. 각 역할로 출구를 통과하세요.' }}</p>
+              {{ act('escape', progress.role, '탈출하기' if solo else progress.role ~ ' 탈출하기', 'exp-primary') }}
+            {% else %}
+              <h2>{{ scene.room.station }}</h2>
+              {% if progress.role == 'A' %}
+                {% if not progress.holding %}
+                  <p>{{ '이곳의 장치를 조사해 해독표를 기록하세요.' if solo else 'B에게 신호를 연결하고 이 방의 해독표를 확인하세요.' }}</p>
+                  {{ act('hold', 'A', scene.room.action, 'exp-primary') }}
+                {% else %}
+                  <p>{{ scene.clue }}</p>
+                  {{ show_key(scene.key, '조사한 해독표' if solo else 'A 해독표') }}
+                  <div class="exp-actions">
+                    {{ act('switch', 'B', scene.room_names.B ~ ' 이동' if solo else 'B의 방으로', 'exp-primary') }}
+                    {% if not solo %}{{ act('release', 'A', '장치 해제') }}{% endif %}
+                  </div>
+                {% endif %}
+              {% elif not progress.holding %}
+                <p>{{ '첫 장소에서 해독표를 기록하면 이 장치를 조사할 수 있어요.' if solo else '신호를 기다리고 있습니다. A의 방에서 장치를 작동시켜 주세요.' }}</p>
+                {{ act('switch', 'A', scene.room_names.A ~ ' 이동' if solo else 'A의 방으로', 'exp-primary') }}
+              {% elif not progress.scanned %}
+                <p>{{ '두 번째 장치를 조사해 기호가 나타나는 순서를 확인하세요.' if solo else 'A가 장치를 유지하고 있습니다. 신호의 순서를 관측하세요.' }}</p>
+                {{ act('scan', 'B', scene.room.action, 'exp-primary') }}
+              {% else %}
+                <p>{{ scene.clue }}</p>
+                {% if solo %}
+                  <h3>보관한 해독표</h3>
+                  {{ show_key(scene.key, '보관한 해독표') }}
+                  <h3>관측 순서</h3>
+                {% endif %}
+                <ol class="exp-sequence" aria-label="{{ '관측 순서' if solo else 'B 관측 순서' }}">{% for symbol in scene.sequence %}<li data-observed-symbol="{{ symbol }}">{{ symbol }}</li>{% endfor %}</ol>
+                <h3>{{ scene.puzzle }}</h3><p>{{ scene.instruction }}</p>
+                <form class="exp-code" method="post" action="{{ url_for('.act') }}">
+                  <input type="hidden" name="action" value="solve"><input type="hidden" name="role" value="B">
+                  <label for="exp-code">세 자리 암호</label>
+                  <div><input id="exp-code" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="000" required><button class="exp-primary">암호 확인</button></div>
+                </form>
+                <details><summary>힌트 보기</summary><p>{{ scene.hint }}</p></details>
+              {% endif %}
+            {% endif %}
+          </article>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

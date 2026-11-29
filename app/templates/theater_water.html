@@ -1,0 +1,70 @@
+<section class="solo-device theater-water" id="solo-device" aria-labelledby="solo-device-title"
+         data-solo-panel="water" data-theater-water>
+  <script type="application/json" data-water-settings>{{ mechanism | tojson }}</script>
+  <div class="theater-water-heading">
+    <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
+    <span class="theater-water-safety">
+      <span class="theater-water-indicator" aria-hidden="true"></span>
+      <span data-water-safety>안전선 초과</span>
+    </span>
+  </div>
+  <p class="theater-water-instruction" id="theater-water-instruction">{{ device.instruction }}</p>
+
+  <div class="theater-water-board" data-water-board>
+    <div class="theater-water-instruments">
+      <div class="theater-water-tank" data-water-control hidden>
+        <div class="theater-water-reading">
+          <h3>배수조 수위</h3>
+          <strong data-water-level>{{ mechanism.start_water }}%</strong>
+        </div>
+        <div class="theater-water-gauge" data-water-gauge role="meter" aria-label="배수조 수위"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ mechanism.start_water }}">
+          <div class="theater-water-fill"></div>
+          <div class="theater-water-mark"><span>안전선 {{ mechanism.safe_water }}%</span></div>
+        </div>
+        <span class="theater-water-caption" data-water-trend>전원 대기</span>
+      </div>
+
+      <div class="theater-water-distributor" data-water-control hidden>
+        <div class="theater-water-reading">
+          <h3>전력 배분</h3>
+          <span class="theater-water-supply">총 {{ mechanism.capacity }}칸</span>
+        </div>
+        <div class="theater-water-branches">
+          <div class="theater-water-branch" data-water-pin>
+            <span>잠금핀</span>
+            <strong data-water-pin-power></strong>
+            <small>{{ mechanism.pin_min }}칸 이상</small>
+          </div>
+          <div class="theater-water-branch" data-water-pump>
+            <span>배수 펌프</span>
+            <strong data-water-pump-power></strong>
+            <small>{{ mechanism.pump_min }}칸 이상</small>
+          </div>
+        </div>
+        <label class="theater-water-slider-label" for="theater-water-alloc">전력을 보낼 방향</label>
+        <input id="theater-water-alloc" class="theater-water-slider" type="range" min="0" max="{{ mechanism.capacity }}" step="1"
+               value="{{ mechanism.capacity // 2 }}" data-water-allocation aria-describedby="theater-water-instruction">
+        <div class="theater-water-slider-ends" aria-hidden="true"><span>← 잠금핀</span><span>배수 펌프 →</span></div>
+        <div class="theater-water-pin-status">
+          <label for="theater-water-hold">잠금핀 해제 진행</label>
+          <span data-water-hold-label></span>
+          <progress id="theater-water-hold" max="{{ mechanism.hold_ticks }}" value="0" data-water-hold></progress>
+        </div>
+      </div>
+    </div>
+    <p class="theater-water-status" role="status" data-water-status data-water-control hidden></p>
+    <div class="theater-water-actions" data-water-control hidden>
+      <button class="solo-control" type="button" data-water-reset disabled>조작 초기화</button>
+      <button class="solo-control" type="button" data-water-resume hidden>조작 재개</button>
+      <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}" data-water-form>
+        {{ stage_field() }}
+        <input type="hidden" name="action" value="story_water">
+        <input type="hidden" name="value" value="" data-water-draft>
+        <button class="solo-control solo-control-primary" type="submit" data-water-submit disabled>잠금핀 해제 확정</button>
+      </form>
+    </div>
+    {% if assistant_available %}{% include "theater_assistant.html" %}{% endif %}
+  </div>
+  <noscript><p>수위와 전력 변화를 조작하려면 자바스크립트를 켜 주세요.</p></noscript>
+</section>

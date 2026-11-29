@@ -1,0 +1,139 @@
+{% set inspection = theater_inspection %}
+<dialog class="theater-inspection" id="theater-inspection" open data-theater-inspection
+        data-inspection-kind="{{ inspection.kind }}"
+        data-inspection-locked="{{ 'true' if inspection.locked else 'false' }}"
+        data-inspection-draft='{{ inspection.draft | default([]) | tojson }}'
+        aria-labelledby="theater-inspection-title" aria-describedby="theater-inspection-lead">
+  <header class="inspection-header">
+    <div>
+      <h2 id="theater-inspection-title" tabindex="-1" autofocus>{{ inspection.title }}</h2>
+      <p id="theater-inspection-lead">{{ inspection.lead }}</p>
+    </div>
+    <form method="post" action="{{ url_for('story_room.act') }}" data-inspection-close>
+      {{ stage_field() }}
+      <input type="hidden" name="action" value="close_inspection">
+      <input type="hidden" name="target" value="{{ inspection.index }}">
+      <button class="solo-control" type="submit">조사 닫기 <span aria-hidden="true">×</span></button>
+    </form>
+  </header>
+
+  <form class="inspection-form" method="post" action="{{ url_for('story_room.act') }}" data-inspection-form>
+    {{ stage_field() }}
+    <input type="hidden" name="action" value="recover_evidence">
+    <input type="hidden" name="target" value="{{ inspection.index }}">
+    <input type="hidden" name="value" value="">
+
+    {% if inspection.kind == 'optics' %}
+      <script type="application/json" data-optics-layout>{{ {'mask': inspection.mask, 'film': inspection.film, 'pattern': inspection.pattern} | tojson }}</script>
+      <div class="theater-lightbox">
+        <figure>
+          <figcaption>필름 투사면</figcaption>
+          <div class="theater-light-grid theater-light-output" role="img" aria-label="필름 투사면" data-optics-output>
+            {% for cell in range(25) %}<span aria-hidden="true" data-optics-cell="{{ cell }}"{% if cell not in inspection.mask %} data-optics-shade{% endif %}></span>{% endfor %}
+          </div>
+        </figure>
+        <figure>
+          <figcaption>검수 카드</figcaption>
+          <div class="theater-light-grid theater-light-reference" role="img" aria-label="검수 카드{% for cell in inspection.pattern %}, {{ cell // 5 + 1 }}행 {{ cell % 5 + 1 }}열{% endfor %}">
+            {% for cell in range(25) %}<span aria-hidden="true"{% if cell in inspection.pattern %} data-lit="true"{% endif %}></span>{% endfor %}
+          </div>
+        </figure>
+      </div>
+      <div class="theater-optics-controls">
+        <label>필름 좌우 위치 <input type="range" min="0" max="2" value="0" data-optics-shift></label>
+        <button class="solo-control" type="button" data-optics-turn><span aria-hidden="true">↻</span> 90° 돌리기</button>
+        <output data-optics-direction aria-label="필름 회전각">0°</output>
+      </div>
+    {% elif inspection.kind == 'align' %}
+      <div class="inspection-bench" style="--inspection-piece-count: {{ inspection.pieces | length }}">
+        <div class="inspection-seams" aria-label="복원된 기록의 양쪽 끝">
+          <span>{{ inspection.start | default('시작') }}</span>
+          <span>{{ inspection.end | default('끝') }}</span>
+        </div>
+        <div class="inspection-slots" role="group" aria-label="기록 복원 자리">
+          {% for piece in inspection.pieces %}
+            <button type="button" class="inspection-slot" data-inspection-slot="{{ loop.index0 }}"
+                    aria-label="{{ loop.index }}번 자리, 비어 있음">
+              <span aria-hidden="true">{{ loop.index }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <div class="inspection-tray" role="group" aria-label="찢어진 기록 조각">
+          {% for piece in inspection.pieces %}
+            <button type="button" class="inspection-fragment" draggable="true"
+                    data-inspection-piece="{{ loop.index0 }}" aria-pressed="false"
+                    aria-label="{{ piece.label }}, 왼쪽 {{ piece.left }}, 오른쪽 {{ piece.right }}">
+              <span class="inspection-fragment-edge">{{ piece.left }}</span>
+              <span class="inspection-fragment-label">{{ piece.label }}</span>
+              <span class="inspection-fragment-edge">{{ piece.right }}</span>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    {% elif inspection.kind == 'weights' %}
+      <div class="theater-balance" data-theater-balance data-balance-arms="{{ inspection.arms | join(',') }}">
+        <div class="theater-balance-readout">
+          <div><b>객석 줄</b><span>축에서 {{ inspection.arms[0] }}눈금</span><strong data-balance-mass>0kg</strong></div>
+          <div><b>무대 줄</b><span>축에서 {{ inspection.arms[1] }}눈금</span><strong data-balance-mass>0kg</strong></div>
+        </div>
+        <div class="theater-balance-stage" aria-hidden="true"><i></i><span></span></div>
+        <div class="theater-weight-rack">
+          {% for mass in inspection.weights %}
+            <label>
+              <span class="theater-weight-icon">{{ mass }}<small>kg</small></span>
+              <span class="solo-sr">{{ mass }}kg 추 위치</span>
+              <select data-balance-weight="{{ mass }}">
+                <option value="0">보관대</option>
+                <option value="1">객석 줄</option>
+                <option value="2">무대 줄</option>
+              </select>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% if inspection.prerequisites %}
+        {% set known_records = inspection.prerequisites | selectattr('recovered') | list %}
+        <details class="inspection-notebook" data-inspection-notebook>
+          <summary>
+            <span class="inspection-notebook-heading">
+              <strong>조사 수첩</strong>
+              <span>{{ known_records | length }} / {{ inspection.prerequisites | length }} 복원</span>
+            </span>
+            <span class="inspection-notebook-labels">
+              {% for record in inspection.prerequisites %}
+                <span class="inspection-notebook-label"
+                      data-inspection-prerequisite="{{ 'recovered' if record.recovered else 'missing' }}">
+                  {{ record.label }} <span>{{ '복원됨' if record.recovered else '미복원' }}</span>
+                </span>
+              {% endfor %}
+            </span>
+          </summary>
+          <div class="inspection-notebook-pages">
+            {% for record in known_records %}
+              <article>
+                <h3>{{ record.label }}</h3>
+                <ul>
+                  {% for row in record.rows %}<li>{{ row }}</li>{% endfor %}
+                </ul>
+              </article>
+            {% else %}
+              <p>객석 통로의 검광기와 소품실의 대본을 조사하세요.</p>
+            {% endfor %}
+          </div>
+        </details>
+      {% endif %}
+    {% endif %}
+
+    <footer class="inspection-footer">
+      <div>
+        {% if inspection.error %}<p class="inspection-error" role="alert" data-inspection-error>{{ inspection.error }}</p>{% endif %}
+        <p class="inspection-status" role="status" data-inspection-status></p>
+        <noscript><p>소품을 조작하려면 자바스크립트를 켜 주세요.</p></noscript>
+      </div>
+      <button type="submit" class="solo-control solo-control-primary" data-inspection-submit disabled>
+        {{ '검수 확인' if inspection.kind == 'optics' else '이대로 복원' if inspection.kind == 'align' else '발판 올리기' }}
+      </button>
+    </footer>
+  </form>
+  {% if assistant_available %}{% include "theater_assistant.html" %}{% endif %}
+</dialog>

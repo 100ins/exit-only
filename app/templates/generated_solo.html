@@ -1,0 +1,48 @@
+{% from "site_brand.html" import site_name, home_wordmark -%}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091217">
+  <title>{% if game %}{{ game.title }} · {% endif %}{{ site_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/generated_solo.css') }}">
+</head>
+<body class="generated-preview">
+  {% set castle = slot is defined and slot == 'castle' %}
+  {% set current_theme = theme_title | default('심해 정거장') %}
+  <a class="skip" href="#generated-content">게임으로 이동</a>
+  <header class="generated-preview-bar">
+    {{ home_wordmark() }}
+    {% if slot is defined %}
+      <nav class="generated-preview-nav" aria-label="비교할 게임">
+        <a href="{{ url_for('generated_solo.index', slot='nadir') }}"{% if not castle %} aria-current="page"{% endif %}>나디르 9호</a>
+        <a href="{{ url_for('generated_solo.index', slot='castle') }}"{% if castle %} aria-current="page"{% endif %}>폐허가 된 성</a>
+      </nav>
+    {% endif %}
+    {% if game %}<span class="generated-preview-source">Gemini 생성 게임</span>{% endif %}
+  </header>
+  <main id="generated-content" class="generated-preview-content" tabindex="-1">
+    {% if game %}
+      <iframe class="generated-preview-game"
+              src="{{ url_for('generated_solo.document', slot=slot) if slot is defined else url_for('generated_solo.document') }}"
+              title="{{ game.title }}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    {% else %}
+      <section class="generated-preview-status" aria-labelledby="generated-status-heading">
+        {% if preview_state == 'generating' %}
+          <h1 id="generated-status-heading">{{ current_theme }} 준비 중</h1>
+          <p>Gemini가 플레이할 게임을 만들고 있어요.</p>
+          <a class="button-secondary" href="{{ url_for('generated_solo.index', slot='castle') if castle else url_for('generated_solo.index') }}">상태 새로고침</a>
+        {% elif preview_state == 'failed' %}
+          <h1 id="generated-status-heading">게임을 불러오지 못했어요</h1>
+          <p>아직 플레이할 수 있는 생성 파일이 없어요.</p>
+        {% else %}
+          <h1 id="generated-status-heading">{{ current_theme }}</h1>
+          <p>생성된 게임이 준비되면 이곳에서 플레이할 수 있어요.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

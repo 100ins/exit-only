@@ -1,0 +1,33 @@
+<section class="solo-location theater-floor" aria-labelledby="theater-room-title">
+  {% set room = theater_layout.room %}
+  <div class="theater-room theater-room-{{ theater_layout.current }}">
+    {% if theater_layout.current == 'house' %}
+      {{ paint_scene(look, 'theater-room-backdrop', state.solved) }}
+    {% else %}
+      <div class="theater-room-backdrop theater-set" aria-hidden="true">
+        <div class="theater-set-object"><i></i><i></i></div>
+      </div>
+    {% endif %}
+    <div class="theater-room-copy">
+      <h2 id="theater-room-title" tabindex="-1">{{ room.name }}</h2>
+      <p>{{ room.description }}</p>
+      {% if theater_layout.current == 'sound' and not theater_layout.power_on %}
+        <p class="theater-room-state"><i aria-hidden="true"></i> 테이프 장치 전원 차단</p>
+      {% elif theater_layout.current == 'booth' and theater_layout.power_on %}
+        <p class="theater-room-state theater-room-ready"><i aria-hidden="true"></i> 음향실 전원 복구</p>
+      {% endif %}
+    </div>
+    {% if room.object is defined and room.object not in state.inspected and not state.solved %}
+      <form class="theater-room-action" method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+        {{ inspect_fields(room.object) }}
+        <button class="solo-control solo-control-primary" type="submit" data-solo-hotspot-button="{{ room.object }}">{{ room.label }} 조사 <span aria-hidden="true">↗</span></button>
+      </form>
+    {% elif theater_layout.panel_here and not state.panel and not state.solved %}
+      <div class="theater-room-action">
+        {{ action('open', '조명 배선반 열기', 'solo-control solo-control-primary') }}
+      </div>
+    {% elif room.object is defined and room.object in state.inspected %}
+      <a class="solo-control theater-room-action" href="#solo-evidence-{{ room.object }}">복원한 기록 보기 ↑</a>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}내 게임 설정 · {{ site_name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">
+{% endblock %}
+{% block content %}
+<section class="settings-layout saved-setup" aria-labelledby="saved-title">
+  <header class="settings-heading">
+    <h1 id="saved-title">내 게임 설정</h1>
+    <p>이 브라우저에 탐험 설정을 저장했어요.</p>
+  </header>
+  <div class="briefing-details">
+    <h2>{{ settings.theme }}</h2>
+    <dl class="briefing-settings">
+      <div><dt>참가 인원</dt><dd>{{ '2인 협동' if settings.player_count == '2' else '솔로' }}</dd></div>
+      <div><dt>난이도</dt><dd>{{ difficulties[settings.difficulty] }}</dd></div>
+      {% if settings.requests %}
+      <div class="briefing-request"><dt>이야기와 요청</dt><dd>{{ settings.requests }}</dd></div>
+      {% endif %}
+    </dl>
+    <div class="briefing-actions">
+      <a class="button-primary settings-action" href="{{ url_for('pages.setup') }}">설정 수정하기 <span aria-hidden="true">→</span></a>
+      <a class="briefing-back" href="{{ url_for('pages.index') }}">메인으로</a>
+    </div>
+  </div>
+  <p class="briefing-notice">생성 시험을 거쳐 게시된 원정을 열 수 있어요.
+    <a class="briefing-back" href="{{ url_for('solo.index' if settings.player_count == '1' else 'expedition.index') }}">플레이테스트 열기 <span aria-hidden="true">↗</span></a>
+  </p>
+</section>
+{% endblock %}

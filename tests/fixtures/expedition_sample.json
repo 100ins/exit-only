@@ -1,0 +1,12 @@
+{
+  "title": "수신소의 마지막 주파수",
+  "briefing": "잠수정 호출 신호가 끊겼다. 남은 수신기를 깨우고 두 구획에서 확인한 신호를 해독하자.",
+  "objective": "구획 잠금을 해제하고 두 사람 모두 정거장에서 탈출하세요.",
+  "ending": "물결을 가른 신호가 잠수정에 닿았다. 두 사람은 함께 수면으로 향한다.",
+  "visual": {"background": "#082b3d", "accent": "#48d4bf", "lighting": "soft", "motif": "sonar"},
+  "rooms": [
+    {"role":"A","name":"수신실","description":"황동 손잡이를 돌리면 유리판에 해독표가 비친다.","station":"중계기","action":"중계기 유지","clue":"부표 세 개의 식별 숫자가 새겨져 있다."},
+    {"role":"B","name":"관측실","description":"창 너머 부표의 점멸을 감지하는 장치다.","station":"관측기","action":"부표 순서 관측","clue":"수신 지연이 짧은 것부터 기록했다."}
+  ],
+  "puzzle":{"name":"구조 신호","instruction":"B의 관측 순서대로 A의 해독표에서 숫자를 읽으세요.","sequence":["고래","물결","조개"],"key":[{"symbol":"조개","digit":"0"},{"symbol":"고래","digit":"2"},{"symbol":"물결","digit":"8"}],"answer":"280","hint":"가장 먼저 관측한 부표의 숫자가 첫 자리입니다."}
+}

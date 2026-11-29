@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "story_room_backdrop.html" import room_backdrop %}
+{% block title %}{{ fixed_theater_title }} · {{ site_name }}{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block head %}
+  <meta name="description" content="비 오는 폐극장의 기록을 대조해 장치를 복구하세요. 막힐 때는 AI 무대 조수에게 질문할 수 있어요.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/story_room.css') }}">
+{% endblock %}
+{% block content %}
+<div class="wrap home-wrap">
+  <section class="archive-desk" aria-labelledby="home-title">
+    <div class="desk-intro">
+      <p class="desk-kicker"><span aria-hidden="true"></span>1인 방탈출</p>
+      <h1 id="home-title">{{ fixed_theater_title }}</h1>
+      <p class="desk-copy">비가 새는 폐극장에 무대 감독의 기록이 남았다. 단서를 대조해 마지막 공연의 조명을 복구하고 비상 통로를 열어라.</p>
+      <div class="desk-actions">
+        <a class="button-primary" href="{{ url_for('story_room.theater') }}">폐극장 입장 <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="sample-folder">
+      <div class="sample-print">
+        <div class="sample-picture theater-cover">{{ room_backdrop('theater', 'story-preview-art') }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="guide" id="guide" aria-labelledby="guide-title">
+    <div class="section-heading"><h2 id="guide-title">플레이 안내</h2><span aria-hidden="true"></span></div>
+    <ol class="guide-list">
+      <li><span class="guide-icon icon-glass" aria-hidden="true"><i></i></span>
+        <div><h3>기록 대조</h3><p>남겨진 기록을 모아 서로 맞물리는 조건을 찾으세요.</p></div></li>
+      <li><span class="guide-icon icon-door" aria-hidden="true"><i></i></span>
+        <div><h3>장치 복구</h3><p>객석과 소품실의 기록으로 조정실을 열고 음향실 녹음을 맞추세요. 배전실에서는 수위를 보며 전력을 배분하세요.</p></div></li>
+      <li><span class="guide-icon icon-compass" aria-hidden="true"><i></i></span>
+        <div><h3>막히면 질문</h3><p>AI 도우미에게 막힌 지점을 물으면 지금 기록에서 확인할 부분을 짚어줘요.</p></div></li>
+    </ol>
+  </section>
+</div>
+{% endblock %}

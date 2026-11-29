@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": "string"},
+    "briefing": {"type": "string"},
+    "objective": {"type": "string"},
+    "visual": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": {"type": "string"},
+        "accent": {"type": "string"},
+        "lighting": {"type": "string", "enum": ["dim", "soft", "alert"]},
+        "motif": {"type": "string", "enum": ["sonar", "stars", "stone", "waves"]}
+      },
+      "required": ["background", "accent", "lighting", "motif"]
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {"type": "string", "enum": ["A", "B"]},
+          "name": {"type": "string"},
+          "description": {"type": "string"},
+          "station": {"type": "string"},
+          "clue": {"type": "string"}
+        },
+        "required": ["role", "name", "description", "station", "clue"]
+      }
+    },
+    "puzzle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "key": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "symbol": {"type": "string"},
+              "digit": {"type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]}
+            },
+            "required": ["symbol", "digit"]
+          }
+        },
+        "sequence": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"}}
+      },
+      "required": ["name", "key", "sequence"]
+    },
+    "ending": {"type": "string"}
+  },
+  "required": ["title", "briefing", "objective", "visual", "rooms", "puzzle", "ending"]
+}

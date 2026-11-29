@@ -1,0 +1,27 @@
+<details class="theater-assistant" id="theater-assistant" {% if assistant_exchange or assistant_error %}open{% endif %}>
+  <summary>
+    <span class="theater-assistant-icon" aria-hidden="true"></span>
+    <span>AI 무대 조수</span>
+    <span class="theater-assistant-status" role="status" data-theater-assistant-status></span>
+    <span class="theater-assistant-chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="theater-assistant-body">
+    <form class="theater-assistant-form" data-theater-assistant-form method="post" action="{{ url_for('story_room.ask') }}">
+      {{ stage_field() }}
+      <input type="hidden" name="draft" value="">
+      <label class="solo-sr" for="theater-question">질문</label>
+      <textarea id="theater-question" name="question" rows="2" minlength="2" maxlength="180" required
+                placeholder="{{ '초록불은 무슨 뜻이야?' if device.kind == 'water' else
+                  '어떤 파형을 맞춰야 해?' if theater_layout and theater_layout.current == 'sound' and theater_layout.power_on
+                  else '이 장치는 어디부터 보면 돼?' }}">{{ assistant_question }}</textarea>
+      <button type="submit" class="theater-assistant-send">질문 보내기 <span aria-hidden="true">↑</span></button>
+    </form>
+    <div id="theater-assistant-answer"{% if not assistant_exchange %} hidden{% endif %} class="theater-assistant-exchange"
+         role="region" tabindex="0" aria-label="AI 무대 조수 답변">
+      <p class="theater-assistant-question"><b>내 질문</b> <span data-theater-assistant-question>{{ assistant_exchange.question if assistant_exchange }}</span></p>
+      <p class="theater-assistant-reply"><span data-theater-assistant-reply>{{ assistant_exchange.answer if assistant_exchange }}</span></p>
+    </div>
+    <p id="theater-assistant-error"{% if not assistant_error %} hidden{% endif %} class="theater-assistant-error"
+       role="alert" tabindex="-1">{{ assistant_error }}</p>
+  </div>
+</details>

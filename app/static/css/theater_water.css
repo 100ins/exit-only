@@ -1,0 +1,228 @@
+.theater-water {
+  --water-ink: #eff6f2;
+  --water-muted: #a8c1bb;
+  --water-cyan: #7ee4e2;
+  --water-amber: #edc67e;
+  --water-edge: #344e4d;
+  display: grid;
+  gap: .95rem;
+  color: var(--water-ink);
+  border-color: #344341;
+  background: linear-gradient(145deg, #1a2625, #101817 58%);
+}
+
+.theater-water-heading,
+.theater-water-safety,
+.theater-water-reading,
+.theater-water-slider-ends,
+.theater-water-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+
+.theater-water-heading, .theater-water-reading, .theater-water-slider-ends { justify-content: space-between; }
+.theater-water-heading h2, .theater-water-reading h3,
+.theater-water .theater-water-instruction, .theater-water .theater-water-status { margin: 0; }
+.theater-water .theater-water-instruction { color: var(--water-muted); }
+
+.theater-water-safety {
+  gap: .44rem;
+  padding: .22rem .54rem;
+  border: 1px solid var(--water-edge);
+  border-radius: .26rem;
+  color: var(--water-muted);
+  font-size: .76rem;
+  white-space: nowrap;
+}
+
+.theater-water-indicator {
+  width: .72rem;
+  height: .72rem;
+  border: 1px solid #d2a65b;
+  border-radius: 50%;
+  background: #eab965;
+  box-shadow: 0 0 .8rem #d9a95284;
+}
+
+.theater-water[data-water-safe="true"] .theater-water-indicator {
+  border-color: #63dca7;
+  background: #91edbe;
+  box-shadow: 0 0 .8rem #5bd29d9a;
+}
+
+.theater-water-board { display: grid; gap: .75rem; }
+.theater-water [hidden] { display: none; }
+.theater-water-instruments { display: grid; align-items: start; gap: .75rem; }
+[data-theater-water-active] .theater-water-instruments {
+  grid-template: "tank distributor" / minmax(10rem, .85fr) minmax(0, 1.5fr);
+  align-items: stretch;
+}
+.theater-water .theater-assistant { max-width: none; margin: 0; }
+.theater-water .theater-assistant-exchange { max-block-size: clamp(5rem, 22svh, 9.5rem); }
+
+.theater-water-tank, .theater-water-distributor {
+  min-width: 0;
+  padding: clamp(.68rem, 2vw, 1rem);
+  border: 1px solid var(--water-edge);
+  border-radius: .5rem;
+  background: #101b1c;
+  box-shadow: inset 0 1px #ffffff10, 0 .28rem .45rem #0003;
+}
+
+.theater-water-tank { grid-area: tank; display: grid; grid-template-rows: auto 1fr auto; gap: .68rem; }
+.theater-water-reading h3 { color: var(--water-ink); font-size: .9rem; }
+.theater-water-reading strong { color: var(--water-cyan); font: 700 1.65rem/1 ui-monospace, monospace; }
+.theater-water-caption, .theater-water-supply { color: var(--water-muted); font-size: .77rem; }
+
+.theater-water-gauge {
+  position: relative;
+  isolation: isolate;
+  min-height: 7.5rem;
+  overflow: hidden;
+  border: 1px solid #456462;
+  border-radius: .25rem;
+  background: repeating-linear-gradient(to top, transparent 0 calc(20% - 1px), #50736e61 calc(20% - 1px) 20%), #121f24;
+  box-shadow: inset 0 0 1.1rem #0008;
+}
+
+.theater-water-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--theater-water-level, 0%);
+  border-top: 2px solid #9be7e0;
+  background: repeating-linear-gradient(154deg, #8de5da10 0 2px, transparent 2px 15px), linear-gradient(#518e96bd, #184951ed);
+  box-shadow: 0 0 .65rem #65d5df61, inset 0 .3rem 1rem #94fff020;
+  transition: height .21s linear;
+}
+
+.theater-water-mark {
+  position: absolute;
+  inset: auto 0 var(--theater-water-safe, 40%);
+  border-top: 1px dashed var(--water-amber);
+}
+
+.theater-water-mark span {
+  position: absolute;
+  top: -.7rem;
+  right: .36rem;
+  padding: .11rem .33rem;
+  border-radius: .2rem;
+  background: #161f21;
+  color: #ffe1a3;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+
+.theater-water-distributor { grid-area: distributor; display: grid; gap: .66rem; }
+.theater-water-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+
+.theater-water-branch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: .33rem .44rem;
+  padding: .58rem;
+  border: 1px solid #375153;
+  border-inline-start: .22rem solid #63787a;
+  border-radius: .26rem;
+  background: #192829;
+  font-size: .8rem;
+}
+
+.theater-water-branch strong { grid-row: span 2; align-self: center; font: 700 1.42rem/1 ui-monospace, monospace; }
+.theater-water-branch small { color: var(--water-muted); }
+.theater-water-branch[data-power-on="true"] { border-inline-start-color: var(--water-cyan); background: #193437; }
+.theater-water-branch[data-power-on="true"] strong { color: var(--water-cyan); }
+.theater-water-slider-label { font-size: .8rem; font-weight: 700; }
+
+.theater-water-slider {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  accent-color: var(--water-cyan);
+  cursor: ew-resize;
+}
+
+.theater-water-slider:disabled { cursor: default; }
+.theater-water-slider:focus-visible { outline: 2px solid var(--water-cyan); outline-offset: 3px; }
+.theater-water-slider-ends { margin-top: -.5rem; color: var(--water-muted); font-size: .73rem; }
+
+.theater-water-pin-status {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .38rem;
+  margin-top: .2rem;
+  color: var(--water-muted);
+  font-size: .76rem;
+}
+
+.theater-water-pin-status span { color: var(--water-ink); font-variant-numeric: tabular-nums; }
+
+.theater-water-pin-status progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: .6rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 100vw;
+  background: #2b3c3c;
+  accent-color: var(--water-amber);
+}
+
+.theater-water-pin-status progress::-webkit-progress-bar { background: #2b3c3c; }
+.theater-water-pin-status progress::-webkit-progress-value { background: #edc67e; transition: width .21s linear; }
+.theater-water-pin-status progress::-moz-progress-bar { background: #edc67e; }
+.theater-water[data-water-latched="true"] progress::-webkit-progress-value { background: #91edbe; }
+.theater-water[data-water-latched="true"] progress::-moz-progress-bar { background: #91edbe; }
+
+.theater-water .theater-water-status {
+  min-height: 2.65rem;
+  padding: .58rem .7rem;
+  border-inline-start: .15rem solid #bfa26c;
+  background: #201f18;
+  color: #eeddbf;
+  font-size: .85rem;
+}
+
+.theater-water[data-water-latched="true"] .theater-water-status {
+  border-inline-start-color: #91edbe;
+  background: #162a23;
+  color: #bdf1d7;
+}
+
+.theater-water-actions form { margin-inline-start: auto; }
+.theater-water-actions .solo-control:disabled { opacity: .54; cursor: default; }
+
+[data-theater-water-active] .theater-art--electrical::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--theater-water-level, 0%) * .64);
+  pointer-events: none;
+  border-top: 1px solid #81c5c678;
+  background: repeating-linear-gradient(168deg, transparent 0 13px, #9fe7e317 13px 14px, transparent 14px 30px), linear-gradient(#317a8a54, #103e4ba5);
+  box-shadow: 0 -.2rem 1.1rem #4a96a832;
+  transition: height .21s linear;
+}
+
+@media (max-height: 800px) {
+  .theater-water { gap: .7rem; padding-block: .85rem; }
+  .theater-water-board { gap: .6rem; }
+  .theater-water-distributor { gap: .55rem; }
+}
+
+@media (max-width: 520px) {
+  [data-theater-water-active] .theater-water-instruments {
+    grid-template: "tank" "distributor" / minmax(0, 1fr);
+  }
+  .theater-water-gauge { min-height: 5rem; }
+  .theater-water-actions form { margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theater-water-fill, .theater-water-pin-status progress::-webkit-progress-value,
+  [data-theater-water-active] .theater-art--electrical::after { transition: none; }
+}

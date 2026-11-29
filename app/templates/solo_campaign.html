@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% from "story_room_backdrop.html" import room_backdrop %}
+{% block title %}{{ game.title }} · {{ site_name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/solo_campaign.css') }}">
+  {% if room_look or scene_image %}<link rel="stylesheet" href="{{ url_for('static', filename='css/story_room.css') }}">{% endif %}
+  {% if mechanism and mechanism.kind == 'water' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_water.css') }}">
+    <script defer src="{{ url_for('static', filename='js/theater_water.js') }}"></script>
+  {% elif mechanism %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/story_mechanism.css') }}">
+    <script defer src="{{ url_for('static', filename='js/story_mechanism.js') }}"></script>
+  {% endif %}
+  {% if fixed_room %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_demo_scene.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_demo.css') }}">
+    <script defer src="{{ url_for('static', filename='js/theater_demo.js') }}"></script>
+  {% endif %}
+  {% if theater_layout %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_exploration.css') }}">
+    {% if theater_layout.recordings %}
+      <script defer src="{{ url_for('static', filename='js/theater_recordings.js') }}"></script>
+    {% endif %}
+  {% endif %}
+  {% if theater_inspection %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_inspection.css') }}">
+    <script defer src="{{ url_for('static', filename='js/theater_inspection.js') }}"></script>
+  {% endif %}
+  <script defer src="{{ url_for('static', filename='js/solo_scene.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/solo_campaign.js') }}"></script>
+{% endblock %}
+{% block body_class %}solo-campaign-page{% if fixed_room %} theater-page{% endif %}{% endblock %}
+
+{% macro stage_field() %}
+  {% if form_token %}<input type="hidden" name="token" value="{{ form_token }}">{% endif %}
+  {% if state %}<input type="hidden" name="stage" value="{{ state.stage }}">{% endif %}
+{% endmacro %}
+
+{% macro action(name, label, style="solo-control") %}
+  <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+    <input type="hidden" name="action" value="{{ name }}">
+    {{ stage_field() }}
+    <button class="{{ style }}" type="submit">{{ label }}</button>
+  </form>
+{% endmacro %}
+
+{% macro inspect_fields(index) %}
+  <input type="hidden" name="action" value="inspect">
+  {{ stage_field() }}
+  <input type="hidden" name="target" value="{{ index }}">
+{% endmacro %}
+
+{% macro paint_scene(look, style, solved) %}
+  {% if fixed_room %}
+    {% with theater_art_class=style %}{% include "theater_demo_scene.html" %}{% endwith %}
+  {% elif room_look %}
+    {{ room_backdrop(room_look, style) }}
+  {% elif look %}
+    <canvas class="{{ style }}" data-solo-art data-art="{{ look.art }}" data-focus="{{ look.focus }}"
+            data-depth="{{ look.depth }}" data-light="{{ look.light }}" data-ambience="{{ look.ambience }}"
+            data-tint="{{ look.tint }}" data-accent="{{ look.accent }}"
+            data-solo-solved="{{ 'true' if solved else 'false' }}" aria-hidden="true"></canvas>
+  {% endif %}
+{% endmacro %}
+
+{% macro theater_controls() %}
+  <div class="theater-demo-controls" aria-label="시연 설정">
+    <button class="solo-control" type="button" data-theater-sound aria-pressed="false" hidden>
+      <span data-theater-control-label>소리 켜기</span>
+    </button>
+    <button class="solo-control" type="button" data-theater-fullscreen aria-pressed="false" hidden>
+      <span data-theater-control-label>시연 화면</span>
+    </button>
+  </div>
+{% endmacro %}
+
+{% macro theater_clock() %}
+  {% set elapsed = [0, (state.theater_finished_at | default(state.theater_started_at)) - state.theater_started_at] | max %}
+  <output data-theater-clock aria-label="플레이 시간">{{ "%02d:%02d" | format(elapsed // 60, elapsed % 60) }}</output>
+{% endmacro %}
+
+{% block content %}
+  {% set look = scene.look if scene else none %}
+  {% set total = game.scenes | length %}
+  <section class="solo-campaign{% if fixed_room %} solo-campaign-theater{% endif %}" data-solo-campaign
+           {% if state %}data-solo-stage="{{ state.stage }}" data-solo-solved="{{ 'true' if state.solved else 'false' }}"{% endif %}
+           {% if state and state.finished %}data-solo-finished="true"{% endif %}
+           {% if fixed_room and state and state.theater_started_at %}data-theater-start="{{ state.theater_started_at }}"{% endif %}
+           {% if fixed_room and state and state.theater_finished_at %}data-theater-finish="{{ state.theater_finished_at }}"{% endif %}
+           {% if fixed_room and ((theater_layout and theater_layout.current == 'sound' and theater_layout.power_on) or
+               (mechanism and (mechanism.kind in ('latch', 'water') or (state.panel and state.inspected | length == scene.objects | length and (not theater_layout or theater_layout.panel_here))))) %}data-theater-board="open"{% endif %}
+           {% if look %}data-ambience="{{ look.ambience }}" style="--solo-tint: {{ look.tint }}; --solo-accent: {{ look.accent }};"{% endif %}>
+    {% if not state or state.finished %}
+      <div class="solo-hero{% if state and state.finished %} solo-hero-finale{% endif %}">
+        {% if scene_image %}
+          <img class="solo-hero-media story-hero-image" src="{{ scene_image }}" alt="" fetchpriority="high">
+        {% else %}
+          {{ paint_scene(look, 'solo-hero-media', state and state.finished) }}
+        {% endif %}
+        <div class="solo-hero-inner">
+          <div class="solo-hero-copy">
+            {% if state and state.finished %}
+              <p class="solo-kicker"><i aria-hidden="true"></i> 탈출 성공</p>
+              <h1 id="solo-title" tabindex="-1">{{ game.title }}</h1>
+              {% if scene and scene.puzzle.success is defined and scene.puzzle.success and scene.puzzle.success != game.ending %}<p class="solo-exit-effect">{{ scene.puzzle.success }}</p>{% endif %}
+              <p>{{ game.ending }}</p>
+              {% if fixed_room %}
+                <dl class="theater-finale-stats" aria-label="탈출 기록">
+                  {% if state.theater_started_at and state.theater_finished_at %}
+                    <div><dt>탈출 시간</dt><dd>{{ theater_clock() }}</dd></div>
+                  {% endif %}
+                  <div><dt>조사 기록</dt><dd>{{ game.evidence_total }} / {{ game.evidence_total }}</dd></div>
+                  <div><dt>비상 셔터</dt><dd>개방 완료</dd></div>
+                </dl>
+              {% endif %}
+              <div class="solo-actions">
+                {{ action('restart', '다시 플레이', 'solo-control solo-control-primary') }}
+                <a class="solo-control" href="{{ url_for('story_room.index' if room_look and not fixed_room else 'pages.index') }}">{{ '새 방 만들기' if room_look and not fixed_room else '홈으로 돌아가기' }}</a>
+              </div>
+            {% else %}
+              <p class="solo-kicker"><i aria-hidden="true"></i> 1인 방탈출{% if source %} <span aria-hidden="true">/</span> {{ source }}{% endif %}</p>
+              <h1 id="solo-title" tabindex="-1">{{ game.title }}</h1>
+              <p>{{ game.hook }}</p>
+              <div class="solo-objective">
+                <span>목표</span>
+                <p>{{ game.goal }}</p>
+              </div>
+              <form method="post" action="{{ url_for(campaign_endpoint ~ '.start') }}">
+                {{ stage_field() }}
+                <button class="solo-control solo-control-primary" type="submit">탐사 시작 <span aria-hidden="true">→</span></button>
+              </form>
+            {% endif %}
+            {% if fixed_room %}<div class="theater-hero-controls">{{ theater_controls() }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      {% set device = scene.puzzle %}
+      {% set inspected = state.inspected | length %}
+      {% set object_count = scene.objects | length %}
+      {% set can_open = inspected == object_count %}
+      <div class="solo-shell">
+        <header class="solo-heading">
+          <div>
+            <p class="solo-kicker">{{ game.title }}</p>
+            <h1 id="solo-title" tabindex="-1">{{ scene.title }}</h1>
+          </div>
+          {% if fixed_room %}<div class="theater-heading-meta">{% endif %}
+          <ol class="solo-progress" aria-label="탐사 진행">
+            {% for step in range(total) %}
+              <li {% if step == state.stage %} aria-current="step"{% endif %}
+                  class="{% if step < state.stage %}solo-step-cleared{% elif step == state.stage %}solo-step-current{% endif %}">
+                <span aria-hidden="true">{{ "%02d" | format(step + 1) }}</span>
+                {% if fixed_room %}
+                  <span class="theater-step-label">{{ ['무대', '배전실', '비상구'][step] }}</span>
+                  {% if step < state.stage %}<span class="solo-sr">완료</span>{% endif %}
+                {% else %}
+                  <span class="solo-sr">{{ step + 1 }}번째 장소{% if step < state.stage %}, 완료{% endif %}</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+          {% if fixed_room %}
+            {% if state.theater_started_at %}<div class="theater-clock">{{ theater_clock() }}</div>{% endif %}
+            {{ theater_controls() }}
+          </div>{% endif %}
+        </header>
+
+        <div class="solo-grid{% if device.kind in ('exit', 'water') %} solo-grid-exit{% endif %}{% if theater_layout %} theater-exploration-grid{% endif %}">
+          {% if theater_layout %}
+            {% include "theater_floor.html" %}
+          {% else %}
+          <section class="solo-location" aria-label="현재 장소">
+            <div class="solo-view{% if scene_image %} story-image-view{% endif %}" data-solo-view>
+              {% if scene_image %}
+                <img class="story-scene-image" src="{{ scene_image }}" alt="" fetchpriority="high">
+              {% else %}
+                {{ paint_scene(look, 'solo-scene-media', state.solved) }}
+              {% endif %}
+              <div class="solo-view-frame" aria-hidden="true"></div>
+              {% for object in scene.objects %}
+                {% set index = loop.index0 %}
+                {% set found = index in state.inspected %}
+                {% if scene_image and object.box %}
+                  {% set ymin, xmin, ymax, xmax = object.box %}
+                  <form class="story-image-hotspot{% if found %} story-image-hotspot-found{% endif %}"
+                        data-solo-hotspot="{{ index }}" data-hotspot-box="{{ object.box | join(',') }}"
+                        method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}"
+                        style="--object-left: {{ xmin / 10 }}%; --object-top: {{ ymin / 10 }}%; --object-width: {{ (xmax - xmin) / 10 }}%; --object-height: {{ (ymax - ymin) / 10 }}%;">
+                    {{ inspect_fields(index) }}
+                    <button type="submit" aria-label="{{ object.label }} 조사{% if found %}, 기록됨{% endif %}">
+                      <span class="story-image-marker" aria-hidden="true">{{ '✓' if found else '+' }}</span>
+                    </button>
+                  </form>
+                {% elif not scene_image %}
+                  {% set prop = ('umbrella' if '우산' in object.label else 'record' if '대본' in object.label or '메모' in object.label or '기록' in object.label else '') if room_look else '' %}
+                  {% set prop_name = object.label %}
+                  {% if fixed_room %}
+                    {% set prop, prop_name = ([('umbrella', '붉은 우산'), ('record', '젖은 대본'), ('radio', '무전기')] if state.stage == 0
+                      else [('meter', '전류계'), ('record', '인터록 수첩'), ('warning', '안전 표찰')])[index] %}
+                  {% endif %}
+                  <form class="solo-hotspot{% if object.x >= 62 %} solo-hotspot-left{% endif %}{% if found %} solo-hotspot-found{% endif %}"
+                        {% if prop %}data-story-prop="{{ prop }}"{% endif %}
+                        data-solo-hotspot="{{ index }}" method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}"
+                        style="--spot-x: {{ object.x }}%; --spot-y: {{ object.y }}%;">
+                    {{ inspect_fields(index) }}
+                    <button type="submit" aria-label="{{ prop_name }} 조사{% if found %}, 기록됨{% endif %}">
+                      {% if prop %}<span class="story-prop-shape" aria-hidden="true"></span>{% endif %}
+                      <span class="solo-spot-reticle" aria-hidden="true">{{ '✓' if found else '+' }}</span>
+                      <span class="solo-spot-name" aria-hidden="true">{{ prop_name }}</span>
+                    </button>
+                  </form>
+                {% endif %}
+              {% endfor %}
+              {% if state.solved %}
+                <div class="solo-view-state"><i aria-hidden="true"></i> 장치 작동 완료</div>
+              {% endif %}
+              {% if device.kind == 'exit' and not mechanism %}
+                <div class="solo-stage-exit-control">
+                  {{ action('exit', '출구로 나가기 →', 'solo-control solo-control-primary') }}
+                </div>
+              {% elif device.kind == 'exit' and mechanism %}
+                <a class="solo-stage-exit-control solo-control" href="#solo-device">{{ '권양기 조작' if fixed_room else '출구 손잡이 조작' }} ↓</a>
+              {% endif %}
+            </div>
+            {% if scene_image and object_count %}
+              <div class="story-image-targets" role="group" aria-label="그림 속 소품 조사">
+                {% for object in scene.objects %}
+                  {% set index = loop.index0 %}
+                  {% set found = index in state.inspected %}
+                  <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+                    {{ inspect_fields(index) }}
+                    <button class="story-image-target" type="submit" aria-label="조사 목록의 {{ object.label }}{% if found %}, 기록됨{% endif %}">
+                      <span aria-hidden="true">{{ '✓' if found else '+' }}</span> {{ object.label }}
+                    </button>
+                  </form>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <div class="solo-scene-caption">
+              <div>
+                <p class="solo-scene-description">
+                  {{ '비상 전원이 복구됐어요. 안전 걸쇠를 올린 뒤 손잡이를 당겨 비상구를 여세요.' if mechanism and device.kind == 'exit' and not fixed_room else (device.success if state.solved else scene.description) }}
+                </p>
+                {% if not state.solved and not (mechanism and device.kind == 'exit') %}<p class="solo-scene-goal"><b>목표</b> <span>{{ scene.goal }}</span></p>{% endif %}
+              </div>
+              {% if device.kind not in ('exit', 'water') and not state.solved and not state.panel %}
+                {{ action('open', '장치 조작', 'solo-control solo-control-primary') }}
+              {% endif %}
+            </div>
+          </section>
+          {% endif %}
+
+          {% if theater_layout %}
+            <div class="theater-navigation">
+              {% include "theater_floorplan.html" %}
+          {% endif %}
+          {% if object_count %}
+            <aside class="solo-notes" aria-labelledby="solo-notes-title">
+              <div class="solo-notes-heading">
+                <h2 id="solo-notes-title" tabindex="-1">조사 기록</h2>
+                <span>{{ inspected }} / {{ object_count }}</span>
+              </div>
+              {% if theater_layout %}<div class="theater-notes-list"{% if observations %} tabindex="0" role="group" aria-label="복원한 기록 목록"{% endif %}>{% endif %}
+              {% if not observations %}
+                <p class="solo-notes-empty">{{ '복원한 단서가 여기에 쌓여요.' if theater_layout else ('소품을 확대해 기록을 복원하면 여기에 남아요.' if fixed_room else '장면에서 조사할 물체를 눌러 보세요.') }}</p>
+              {% endif %}
+              {% for note in observations %}
+                {% set index = note.index if note.index is defined else loop.index0 %}
+                <article class="solo-note" id="solo-evidence-{{ index }}" data-evidence-index="{{ index }}" tabindex="-1">
+                  <h3>{{ note.label }}{% if room_look and device.kind == 'sequence' and not fixed_room %}<small class="story-record-index">{{ '첫 기록' if index == 0 else '마지막 기록' }}</small>{% endif %}</h3>
+                  <p>{{ note.observation }}</p>
+                  {% if note.rows %}
+                    <ol class="solo-evidence">
+                      {% for row in note.rows %}<li data-evidence-row>{{ row }}</li>{% endfor %}
+                    </ol>
+                  {% endif %}
+                </article>
+              {% endfor %}
+              {% if theater_layout %}</div>{% endif %}
+            </aside>
+          {% endif %}
+          {% if theater_layout %}</div>{% endif %}
+
+          <div class="solo-operations" id="solo-operations">
+            {% for message in get_flashed_messages(category_filter=['solo']) %}
+              <p class="solo-feedback" role="status">{{ message }}</p>
+            {% endfor %}
+            {% if theater_layout and theater_layout.recordings %}
+              {% include "theater_recordings.html" %}
+            {% elif state.solved %}
+              <section class="solo-resolved" id="solo-device" aria-labelledby="solo-device-title">
+                <span class="solo-resolved-light" aria-hidden="true"></span>
+                <div>
+                  <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
+                </div>
+                {{ action('next', ('다음 장치 확인 →' if state.stage == 0 else '출구로 →') if room_look else '다음 장소로 →', 'solo-control solo-control-primary') }}
+              </section>
+            {% elif mechanism and mechanism.kind == 'water' %}
+              {% include "theater_water.html" %}
+            {% elif mechanism and (device.kind == 'exit' or (state.panel and can_open and (not theater_layout or theater_layout.panel_here))) %}
+              {% include "story_mechanism.html" %}
+              {% if device.kind != 'exit' and not fixed_room %}
+                <div class="{{ 'solo-hint' if state.hint and device.hint else 'solo-hint-request' }}">
+                  {% if state.hint and device.hint %}
+                    <h3 id="solo-hint-title" tabindex="-1">힌트</h3>
+                    <p>{{ device.hint }}</p>
+                  {% else %}
+                    {{ action('hint', '힌트 보기', 'solo-hint-trigger') }}
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% elif device.kind == 'exit' %}
+              <section class="solo-device solo-exit" id="solo-device" aria-labelledby="solo-device-title" data-solo-panel="exit">
+                <div>
+                  <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
+                  <p>{{ device.instruction }}</p>
+                </div>
+              </section>
+            {% elif state.panel and not can_open and (not theater_layout or theater_layout.panel_here) %}
+              <section class="solo-device" id="solo-device" aria-labelledby="solo-device-title">
+                <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
+                <p>{% if fixed_room %}장치를 조작하기 전에 장면 속 조사 지점 {{ object_count }}곳을 모두 확인하세요.{% else %}장치를 조작하기 전에 장면 속 두 지점을 조사하세요.{% endif %}</p>
+              </section>
+            {% elif state.panel and can_open and not theater_layout %}
+              <section class="solo-device solo-device-{{ device.kind }}" id="solo-device" aria-labelledby="solo-device-title" data-solo-panel="{{ device.kind }}">
+                <div class="solo-device-heading">
+                  <span class="solo-device-light" aria-hidden="true"></span>
+                  <div><h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2><p>{{ device.instruction }}</p></div>
+                </div>
+                <a href="#solo-notes-title" class="solo-notes-jump">기록 다시 보기 ↑</a>
+                {% if device.kind == 'sequence' %}
+                  <ol class="solo-slots" aria-label="입력 순서">
+                    {% for slot in range(3) %}
+                      <li class="{% if slot < state.selection | length %}solo-slot-filled{% endif %}">
+                        <span aria-hidden="true">{{ "%02d" | format(slot + 1) }}</span>
+                        {% if slot < state.selection | length %}<strong>{{ state.selection[slot] }}</strong>{% else %}<span class="solo-slot-empty">비어 있음</span>{% endif %}
+                      </li>
+                    {% endfor %}
+                  </ol>
+                  <div class="solo-options" aria-label="순서 후보">
+                    {% for option in device.options %}
+                      <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+                        <input type="hidden" name="action" value="pick">
+                        {{ stage_field() }}
+                        <input type="hidden" name="value" value="{{ option }}">
+                        <button class="solo-option" type="submit" {% if option in state.selection or state.selection | length == 3 %}disabled{% endif %}>{{ option }}</button>
+                      </form>
+                    {% endfor %}
+                  </div>
+                  <div class="solo-actions solo-sequence-actions">
+                    {% if state.selection %}
+                      {{ action('undo', '마지막 입력 지우기') }}
+                      {% if state.selection | length > 1 %}{{ action('reset', '전부 지우기') }}{% endif %}
+                    {% endif %}
+                    <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+                      <input type="hidden" name="action" value="submit">
+                      {{ stage_field() }}
+                      <button class="solo-control solo-control-primary" type="submit" {% if state.selection | length != 3 %}disabled{% endif %}>순서 제출</button>
+                    </form>
+                  </div>
+                {% elif device.kind == 'code' %}
+                  <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}" class="solo-code-form">
+                    <input type="hidden" name="action" value="submit">
+                    {{ stage_field() }}
+                    <label for="solo-code">세 자리 암호</label>
+                    <div class="solo-code-controls">
+                      <input id="solo-code" name="value" type="text" inputmode="numeric" autocomplete="off"
+                             maxlength="3" pattern="[0-9]{3}" placeholder="— — —" required>
+                      <button class="solo-control solo-control-primary" type="submit">잠금 해제</button>
+                    </div>
+                    <div class="solo-keypad" role="group" aria-label="숫자 키패드" hidden>
+                      {% for digit in "123456789" %}<button type="button" data-solo-digit="{{ digit }}">{{ digit }}</button>{% endfor %}
+                      <button type="button" data-solo-digit="0">0</button>
+                      <button type="button" data-solo-backspace aria-label="마지막 숫자 지우기">⌫</button>
+                    </div>
+                  </form>
+                {% elif device.kind == 'choice' %}
+                  <div class="solo-options solo-choice-options" aria-label="실행할 항목">
+                    {% for option in device.options %}
+                      <form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
+                        <input type="hidden" name="action" value="submit">
+                        {{ stage_field() }}
+                        <input type="hidden" name="value" value="{{ option }}">
+                        <button class="solo-option" type="submit"><span aria-hidden="true"></span>{{ option }}</button>
+                      </form>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+                {% if not fixed_room %}
+                  <div class="{{ 'solo-hint' if state.hint and device.hint else 'solo-hint-request' }}">
+                    {% if state.hint and device.hint %}
+                      <h3 id="solo-hint-title" tabindex="-1">힌트</h3>
+                      <p>{{ device.hint }}</p>
+                    {% else %}
+                      {{ action('hint', '힌트 보기', 'solo-hint-trigger') }}
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </section>
+            {% endif %}
+            {% if assistant_available and mechanism.kind != 'water' and not theater_inspection %}
+              {% include "theater_assistant.html" %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+    {% if theater_inspection %}{% include "theater_inspection.html" %}{% endif %}
+  </section>
+{% endblock %}

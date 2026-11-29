@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: exit-only
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      gunicorn --bind "0.0.0.0:$PORT" --workers 1 --threads 4
+      --timeout 210 'app:create_app()'
+    healthCheckPath: /
+    envVars:
+      - key: STORY_ROOM_GENERATION_ENABLED
+        value: "0"
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false

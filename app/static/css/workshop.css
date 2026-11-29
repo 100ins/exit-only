@@ -1,0 +1,457 @@
+.workshop-page {
+  --bay-ink: #edf7f6;
+  --bay-muted: #9ab7bf;
+  --bay-line: #284450;
+  --bay-cyan: #9ae9e3;
+  --bay-amber: #ffc67e;
+  background: radial-gradient(ellipse at 35% 8%, #142b38, transparent 60%), #081218;
+  color: var(--bay-ink);
+}
+
+.workshop-page .site-header, .workshop-page .site-footer {
+  background: #09171d;
+  border-color: #28404b;
+}
+
+.workshop-page .site-header nav a:hover { color: #e2eeec; }
+.workshop-page .header-inner { min-height: 64px; }
+.workshop-page :focus-visible { outline-color: var(--bay-cyan); }
+.workshop-page .skip:not(:focus) { clip-path: inset(100%); }
+
+.workshop {
+  width: min(1320px, calc(100% - clamp(32px, 8vw, 110px)));
+  margin: 0 auto;
+  padding: clamp(26px, 4vw, 57px) 0 60px;
+}
+
+.workshop-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px;
+  margin: 0 0 26px;
+}
+
+.workshop-mission h1 {
+  margin: 3px 0 9px;
+  font-size: clamp(31px, 5vw, 65px);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -.065em;
+}
+
+.workshop-mission p:last-child { margin: 0; font-size: clamp(13px, 1.42vw, 16px); color: #b8ced2; }
+.workshop-eyebrow, .workshop-depth > span, .workshop-board-head, .workshop-inspector-head {
+  font: 600 11px/1.3 Consolas, "Courier New", monospace;
+  letter-spacing: .14em;
+  color: var(--bay-muted);
+}
+
+.workshop-eyebrow { margin: 0 0 11px; color: #a5d4cf; }
+.workshop-eyebrow span, .workshop-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--bay-cyan);
+  box-shadow: 0 0 12px #73dbcd80;
+}
+
+.workshop-depth { flex: none; text-align: right; padding: 7px 0 0 18px; border-left: 1px solid var(--bay-line); }
+.workshop-depth > span { display: block; }
+.workshop-depth strong { font: 500 clamp(24px, 3vw, 42px)/1.15 Consolas, monospace; color: #b8e9e8; }
+.workshop-depth small { font-size: .45em; }
+
+.workshop-layout { display: grid; grid-template-columns: minmax(0, 2.23fr) minmax(285px, 1fr); gap: 16px; align-items: start; }
+.workshop-board, .workshop-inspector { min-width: 0; border: 1px solid var(--bay-line); border-radius: 10px; }
+.workshop-board { background: #11212a; overflow: hidden; }
+.workshop-board-head, .workshop-inspector-head {
+  min-height: 46px;
+  padding: 10px 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-transform: uppercase;
+}
+
+.workshop-board-head > :first-child { font: 600 12px/1.3 var(--sans); letter-spacing: .025em; color: #deeceb; }
+.workshop-live-dot { width: 6px; height: 6px; margin-right: 7px; vertical-align: 2px; }
+
+.workshop-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 400px;
+  aspect-ratio: 1.62;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #0c242f;
+  border-block: 1px solid #294655;
+}
+
+.workshop-set, .workshop-hotspots { position: absolute; inset: 0; }
+.workshop-set { overflow: hidden; }
+.workshop-set > div { position: absolute; }
+.workshop-set::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #07151c20 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 clamp(45px, 9vw, 140px) 15px #08141be3;
+}
+
+.workshop-ceiling {
+  inset: 0 0 77%;
+  background: repeating-linear-gradient(99deg, transparent 0 16%, #081923 16.3% 17%, #4870713b 17.2% 17.55%), linear-gradient(#070f17, #1e3844);
+  clip-path: polygon(0 0, 100% 0, 91% 100%, 9% 100%);
+}
+
+.workshop-wall {
+  inset: 17% 0 20%;
+  background: radial-gradient(ellipse at 49% 1%, #538c922f, transparent 59%), repeating-linear-gradient(90deg, transparent 0 13.5%, #071b25b8 13.8% 14.4%, #41667148 14.7% 15%), linear-gradient(180deg, #2a4953, #101f2c 80%);
+  border-block: 4px solid #122c36;
+}
+
+.workshop-floor {
+  inset: 74% 0 0;
+  background: radial-gradient(ellipse at 50% 0, #3261637a, transparent 69%), repeating-conic-gradient(from 18deg at 50% -204%, transparent 0deg 11deg, #061721 11deg 11.5deg, transparent 11.5deg 19deg), repeating-linear-gradient(#0d222c 0 12px, #1f3942 13px, #0b1920 15px 25px);
+  border-top: 3px solid #557d7d56;
+}
+
+.workshop-port {
+  top: 23%;
+  left: 9%;
+  width: 24%;
+  height: 32%;
+  border-radius: 22% / 27%;
+  padding: 8px;
+  border: 3px solid #435f67;
+  background: #101c27;
+  box-shadow: 0 8px 16px #06131db3, inset 0 0 0 2px #09141b;
+  transform: perspective(280px) rotateY(10deg);
+}
+
+.workshop-port i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 17% / 22%;
+  box-shadow: inset 0 0 16px #050e20;
+  background: linear-gradient(125deg, transparent 17%, #7ce2dc2c 26%, transparent 41%), radial-gradient(ellipse at 33% 0, #378991 0, #103a58 33%, #071825 74%);
+}
+
+.workshop-upper-light {
+  top: 11%;
+  left: 37%;
+  width: 30%;
+  height: 1.7%;
+  border-radius: 66%;
+  background: #aef8e8;
+  box-shadow: 0 0 10px #d5fff6, 0 0 24px 5px #72e9d778, 0 17px 66px 15px #579d9c56;
+}
+
+.workshop-hatch {
+  top: 23%;
+  left: 40%;
+  width: 31%;
+  height: 56%;
+  overflow: hidden;
+  border-radius: 46% 46% 9% 9% / 43% 43% 8% 8%;
+  border: clamp(5px, 1.65cqw, 15px) solid #354f59;
+  outline: 2px solid #5478829e;
+  background: radial-gradient(ellipse at 50% 86%, #68edc048, transparent 58%), repeating-linear-gradient(90deg, transparent 0 15%, #071c21 16% 18%), #102735;
+  box-shadow: 0 0 0 8px #1227309c, 10px 12px 25px #06161f;
+}
+
+.workshop-hatch i {
+  position: absolute;
+  inset: 2%;
+  border-radius: inherit;
+  z-index: 1;
+  background: repeating-linear-gradient(90deg, transparent 0 11%, #1b353e5c 12% 13%), linear-gradient(115deg, #183b47, #3a5460 48%, #203b48 49%, #152c3b);
+  box-shadow: inset 0 0 0 4px #041821, inset 0 0 33px #0c1d2a;
+  transform-origin: right;
+  transition: transform .55s ease;
+}
+
+.workshop-hatch i::after {
+  content: "";
+  position: absolute;
+  left: 38%;
+  top: 40%;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid #ac8070;
+  box-shadow: 0 0 0 2px #0b1d27, inset 0 0 0 3px #12252f;
+  background: repeating-conic-gradient(#796f62 0 13deg, #213a43 13deg 105deg, #796f62 106deg 120deg);
+}
+
+.workshop-hatch b {
+  position: absolute;
+  z-index: 2;
+  top: 12%;
+  left: 44%;
+  width: 12%;
+  height: 2.8%;
+  border-radius: 5px;
+  background: var(--bay-amber);
+  box-shadow: 0 0 15px #efa35aa6;
+}
+
+.workshop-locker-art {
+  left: 8%;
+  top: 49%;
+  width: 12%;
+  height: 26%;
+  background: linear-gradient(120deg, #15242b, #0c1d25);
+  border: 5px solid #3f5962;
+  border-radius: 5% 5% 2% 2%;
+  box-shadow: 6px 5px 8px #071722;
+}
+
+.workshop-locker-art i { position: absolute; inset: 0; background: linear-gradient(110deg, #344b52, #243a45); transform-origin: left; transition: transform .25s ease; }
+.workshop-locker-art i::after { content: ""; position: absolute; right: 13%; top: 34%; height: 25%; width: 7%; background: #8aa7a7; border-radius: 3px; }
+
+.workshop-conduit {
+  right: 4.5%;
+  top: 17%;
+  width: 13.5%;
+  height: 49%;
+  border-top: max(3px, .65cqw) solid #456170;
+  border-right: max(4px, .94cqw) solid #3e5662;
+  border-radius: 0 16% 20% 0;
+  box-shadow: 4px -2px 6px #0a1c25;
+}
+
+.workshop-panel-art {
+  right: 10%;
+  top: 35%;
+  width: 15%;
+  height: 26%;
+  border: max(3px, .55cqw) solid #60777c;
+  border-radius: 6%;
+  transform: perspective(250px) rotateY(-12deg);
+  background: linear-gradient(145deg, #374f59, #192e38);
+  box-shadow: 8px 7px 15px #061724;
+}
+
+.workshop-panel-art i {
+  position: absolute;
+  inset: 11% 12% 42%;
+  border: 2px solid #0c1c24;
+  border-radius: 4px;
+  background: #0b2427;
+  box-shadow: inset 0 0 8px #040d13;
+}
+
+.workshop-panel-art b {
+  position: absolute;
+  bottom: 15%;
+  left: 13%;
+  width: 68%;
+  height: 16%;
+  background: repeating-linear-gradient(90deg, #7e9292 0 11%, #213a46 11% 27%);
+  box-shadow: 0 2px 1px #102531;
+}
+
+.workshop-lever-art {
+  left: 28%;
+  top: 49%;
+  width: 8%;
+  height: 16%;
+  border: 3px solid #5e7377;
+  border-radius: 12%;
+  background: #283e48;
+  box-shadow: 4px 3px 8px #061621;
+}
+
+.workshop-lever-art i { position: absolute; left: 44%; bottom: 23%; width: 16%; height: 77%; transform: rotate(-24deg); transform-origin: bottom; transition: transform .25s; border-radius: 4px; background: #809597; }
+.workshop-lever-art i::after { content: ""; position: absolute; left: -58%; top: -4%; width: 220%; height: 30%; border-radius: 30%; background: #cc8f65; box-shadow: inset 2px 1px #edb382; }
+
+.workshop-rail-art {
+  left: 20%;
+  top: 70%;
+  width: 23%;
+  height: 14%;
+  border: max(4px, .72cqw) solid #859b9c;
+  border-bottom: none;
+  border-radius: 6px 9px 0 0;
+  box-shadow: inset 2px 2px 4px #06232e, 3px -2px 7px #122833;
+  transform: skewY(-7deg);
+}
+
+.workshop-cable-art {
+  left: 34%;
+  top: 82%;
+  width: 17%;
+  height: 13%;
+  border: max(3px, .64cqw) solid #e0a15b;
+  border-radius: 50%;
+  color: #aa7844;
+  box-shadow: 0 0 0 2px #332b29, inset 0 0 0 2px #2b2d2b, inset 0 0 0 4px currentColor;
+  transform: rotate(-12deg) scaleY(.64);
+  transition: opacity .2s, transform .2s;
+}
+
+.workshop-battery-art {
+  right: 15%;
+  top: 70%;
+  width: 13%;
+  height: 14%;
+  border: 4px solid #58787b;
+  border-radius: 8px;
+  transform: skewY(6deg);
+  background: linear-gradient(140deg, #1b444a, #1c3036);
+  box-shadow: 5px 8px 7px #091b21;
+}
+
+.workshop-battery-art::before { content: ""; position: absolute; top: -17%; left: 27%; width: 46%; height: 18%; background: #58787b; border-radius: 3px; }
+.workshop-battery-art i { position: absolute; inset: 35% 24%; background: repeating-linear-gradient(90deg, #97dbc9 0 14%, #203b45 14% 29%); }
+
+.workshop-scene[data-locker="open"] .workshop-locker-art i { transform: perspective(80px) rotateY(-58deg); }
+.workshop-scene[data-lever="held"] .workshop-lever-art i,
+.workshop-scene[data-lever="secured"] .workshop-lever-art i { transform: rotate(43deg); }
+.workshop-scene[data-cable="stowed"] .workshop-cable-art,
+.workshop-scene[data-battery="stowed"] .workshop-battery-art { opacity: 0; }
+.workshop-scene[data-cable="attached"] .workshop-cable-art { top: 59%; left: 32%; width: 4%; height: 16%; border-radius: 30% 70%; transform: rotate(-21deg); }
+.workshop-scene[data-cable="bridged"] .workshop-cable-art { top: 57%; left: 76%; width: 6%; height: 17%; border-radius: 35%; transform: rotate(9deg); }
+.workshop-scene[data-battery="connected"] .workshop-battery-art { opacity: .36; }
+.workshop-scene[data-battery="wedged"] .workshop-battery-art { top: 61%; right: 65%; width: 7%; height: 8%; transform: rotate(-12deg); }
+.workshop-scene[data-panel="powered"] .workshop-panel-art i { background: repeating-linear-gradient(0deg, #5bdfc86e 0 1px, transparent 1px 5px), #286557; box-shadow: 0 0 12px #5be0c5a6; }
+.workshop-scene[data-hatch="open"] .workshop-hatch i { transform: scaleX(.18); }
+.workshop-scene[data-hatch="open"] .workshop-hatch b { background: #8df7c5; box-shadow: 0 0 14px #a5f3d6; }
+
+.workshop-target {
+  position: absolute;
+  z-index: 4;
+  left: var(--x, 52%);
+  top: var(--y, 50%);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 10px;
+  white-space: nowrap;
+  border: 1px solid #70939e;
+  border-radius: 7px;
+  background: #10252ef2;
+  color: #e6f4f3;
+  font-size: clamp(11px, 1.45cqw, 14px);
+  font-weight: 700;
+  box-shadow: 0 3px 11px #020d16a6;
+  transition: color .17s, border-color .17s, background .17s;
+}
+
+.workshop-target::before { content: ""; width: 7px; height: 7px; border: 1px solid #a1c2c6; border-radius: 2px; transform: rotate(45deg); }
+.workshop-target:hover, .workshop-target[aria-pressed="true"] { border-color: #a0eadf; color: #e6fffb; background: #17464b; z-index: 5; }
+.workshop-target[aria-pressed="true"]::before { background: #adf8e9; border-color: #b3f5eb; box-shadow: 0 0 8px #9be6e5; }
+.workshop-target[data-object="hatch"] { --x: 56%; --y: 57%; }
+.workshop-target[data-object="panel"] { --x: 84%; --y: 45%; }
+.workshop-target[data-object="battery"] { --x: 79%; --y: 79%; }
+.workshop-target[data-object="locker"] { --x: 16%; --y: 61%; }
+.workshop-target[data-object="lever"] { --x: 33%; --y: 43%; }
+.workshop-target[data-object="rail"] { --x: 33%; --y: 69%; }
+.workshop-target[data-object="cable"] { --x: 48%; --y: 88%; }
+.workshop-target[data-object="cable"][data-position="stowed"] { --x: 16%; --y: 79%; }
+.workshop-target[data-object="battery"][data-position="stowed"] { --x: 79%; --y: 79%; }
+
+.workshop-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.workshop-readouts div { padding: 12px 15px; min-height: 66px; }
+.workshop-readouts div + div { border-left: 1px solid var(--bay-line); }
+.workshop-readouts span { display: block; color: var(--bay-muted); font-size: 12px; }
+.workshop-readouts strong { display: flex; align-items: center; gap: 7px; color: #e0eceb; font-size: 14px; }
+.workshop-readouts strong::before { content: ""; width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: #f2b36f; flex: none; }
+.workshop-readouts strong[data-active="true"]::before { background: #86edc5; box-shadow: 0 0 9px #7dead280; }
+
+.workshop-inspector { background: linear-gradient(150deg, #142832, #0e1d26); box-shadow: 0 12px 40px #040d144d; }
+.workshop-inspector-head { border-bottom: 1px solid var(--bay-line); }
+#workshop-source { color: #bbe0da; text-align: right; font-family: var(--sans); font-size: 11px; letter-spacing: .015em; text-transform: none; }
+.workshop-inspector-content { padding: 22px 20px 19px; }
+.workshop-inspector h2 { margin: 0; font-size: clamp(22px, 2.35vw, 32px); line-height: 1.23; letter-spacing: -.045em; }
+.workshop-inspection-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border: 1px solid #3b636f; border-radius: 9px; color: var(--bay-cyan); background: #183d43; }
+.workshop-inspection-icon i { position: relative; width: 20px; height: 20px; border: 1.5px solid currentColor; border-radius: 4px; }
+.workshop-inspection-icon i::before { content: ""; position: absolute; inset: 5px; border: 1.5px solid currentColor; border-radius: 50%; }
+.workshop-inspection-icon[data-object="hatch"] i, .workshop-inspection-icon[data-object="cable"] i { border-radius: 50%; }
+.workshop-inspection-icon[data-object="battery"] i { height: 12px; }
+.workshop-inspection-icon[data-object="battery"] i::before { inset: 2px 3px; border-radius: 2px; background: currentColor; }
+.workshop-inspection-icon[data-object="lever"] i::before { inset: 2px 7px; border-radius: 3px; transform: rotate(-28deg); background: currentColor; }
+.workshop-object-description { margin: 9px 0 0; color: #b9cdd0; font-size: 14px; line-height: 1.62; }
+.workshop-object-state { margin: 10px 0 0; color: var(--bay-cyan); font-size: 13px; font-weight: 700; }
+.workshop-actions { display: grid; gap: 8px; margin-top: 16px; }
+.workshop-actions:empty { display: none; }
+.workshop-no-actions { margin: 0; color: var(--bay-muted); font-size: 13px; }
+
+.workshop-action { position: relative; padding: 9px 12px; border: 1px solid #31535f; border-radius: 8px; background: #0b1d26; }
+.workshop-action.is-available { border-color: #6eaea8; background: #16464a; }
+.workshop-action.is-available:focus-within, .workshop-action.is-available:hover { border-color: #a1ede1; background: #1b5557; }
+.workshop-action button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 31px;
+  padding: 0;
+  color: #eefcf9;
+  border: none;
+  text-align: left;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.workshop-action button:disabled { color: #b6c9ca; cursor: default; }
+.workshop-action button:not(:disabled)::after { content: ""; position: absolute; inset: 0; }
+.workshop-action button [aria-hidden] { flex: none; color: var(--bay-cyan); }
+.workshop-action p { margin: 3px 0; color: #c7dad9; font-size: 12px; }
+.workshop-action p.workshop-reason { color: #f1c693; }
+.workshop-console { display: grid; gap: 12px; border-top: 1px solid var(--bay-line); padding: 14px 20px 16px; }
+.workshop-message { margin: 0; color: #b6cfce; font-size: 13px; }
+.workshop-message:empty { display: none; }
+.workshop-message.is-error { color: var(--bay-amber); }
+.workshop-reset { justify-self: start; min-height: 38px; padding: 5px 10px; border: 1px solid #44606a; border-radius: 6px; background: #142730; color: #d7e6e4; font-size: 13px; font-weight: 700; }
+.workshop-reset:disabled { opacity: .55; cursor: wait; }
+.workshop-reset:not(:disabled):hover { background: #29464e; }
+
+.workshop-escape { min-height: 290px; padding: 27px 20px; background: radial-gradient(ellipse at 12% 1%, #25665680, transparent 70%); }
+.workshop-escape-check { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 16px; border-radius: 50%; border: 1px solid #74beab; background: #236b61; color: #d0fff2; font-size: 25px; }
+.workshop-escape h2 { color: #b2f3df; }
+.workshop-escape p { color: #c3dad9; font-size: 14px; }
+.workshop-noscript { color: var(--bay-amber); }
+.workshop-escape[hidden], .workshop-inspector-content[hidden], .workshop-target[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  .workshop-layout { grid-template-columns: 1fr; }
+  .workshop-scene { min-height: 360px; }
+  .workshop-inspector-content { padding-block: 18px; }
+}
+
+@media (max-width: 560px) {
+  .workshop-heading { align-items: start; gap: 11px; margin-bottom: 19px; }
+  .workshop-depth { padding-left: 9px; }
+  .workshop-depth > span { max-width: 62px; font-size: 9px; }
+  .workshop-depth strong { font-size: 23px; }
+  .workshop-scene { min-height: 300px; }
+  .workshop-board-head, .workshop-inspector-head { padding-inline: 12px; }
+  .workshop-target { min-height: 44px; padding-inline: 6px; gap: 4px; }
+  .workshop-target::before { width: 5px; height: 5px; }
+  .workshop-target[data-object="hatch"] { --x: 58%; --y: 55%; }
+  .workshop-target[data-object="locker"] { --x: 19%; --y: 55%; }
+  .workshop-target[data-object="lever"] { --x: 29%; --y: 34%; }
+  .workshop-target[data-object="panel"] { --x: 80%; --y: 35%; }
+  .workshop-target[data-object="rail"] { --x: 31%; --y: 73%; }
+  .workshop-target[data-object="cable"] { --x: 46%; --y: 91%; }
+  .workshop-target[data-object="cable"][data-position="stowed"] { --x: 17%; --y: 91%; }
+  .workshop-readouts div { min-height: 55px; padding: 9px; }
+  .workshop-readouts strong { font-size: 12px; }
+}
+
+@media (max-width: 370px) {
+  .workshop-depth { display: none; }
+}

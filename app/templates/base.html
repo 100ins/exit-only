@@ -1,0 +1,30 @@
+{% from "site_brand.html" import site_name, home_wordmark -%}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101614">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body id="page-top" class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      {{ home_wordmark() }}
+      <nav aria-label="주 메뉴">
+        <a href="{{ url_for('pages.index') }}"{% if request.endpoint == 'pages.index' %} aria-current="page"{% endif %}>홈</a>
+        <a href="{{ url_for('story_room.theater') }}"{% if request.blueprint == 'story_room' and request.endpoint in ('story_room.theater', 'story_room.play_room') %} aria-current="page"{% endif %}>{{ fixed_theater_title }}</a>
+        <a href="{{ url_for('pages.index') }}#guide">플레이 안내</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">{% block content %}{% endblock %}</main>
+  <footer class="site-footer"><div class="wrap footer-inner">
+    <span lang="en">© 2026 {{ site_name }}</span>
+    <a href="#page-top">맨 위로 <span aria-hidden="true">↑</span></a>
+  </div></footer>
+</body>
+</html>

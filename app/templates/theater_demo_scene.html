@@ -1,0 +1,47 @@
+{% set theater_stage = state.stage if state else 0 %}
+{% set theater_powered = state and (state.solved or state.finished) %}
+{% set theater_room = 'auditorium' if theater_stage == 0 else ('electrical' if theater_stage == 1 else 'exit') %}
+<div class="theater-art theater-art--{{ theater_room }} {{ theater_art_class }}"
+     data-theater-powered="{{ 'true' if theater_powered else 'false' }}" aria-hidden="true">
+  {% if theater_room == 'auditorium' %}
+    <div class="theater-art__ceiling"></div>
+    <div class="theater-art__stage-floor"></div>
+    <div class="theater-art__proscenium">
+      <div class="theater-art__stage"></div>
+      <div class="theater-art__curtain theater-art__curtain--left"></div>
+      <div class="theater-art__curtain theater-art__curtain--right"></div>
+      <div class="theater-art__valance"></div>
+      <div class="theater-art__footlights">{% for _ in range(7) %}<i></i>{% endfor %}</div>
+    </div>
+    <div class="theater-art__seats theater-art__seats--left">
+      <i class="theater-art__seat-tear"></i><i class="theater-art__seat-tear"></i>
+    </div>
+    <div class="theater-art__seats theater-art__seats--right">
+      <i class="theater-art__seat-tear"></i><i class="theater-art__seat-tear"></i>
+    </div>
+    <div class="theater-art__spill"></div>
+    <div class="theater-art__rain"></div>
+  {% elif theater_room == 'electrical' %}
+    <div class="theater-art__service-floor"></div>
+    <div class="theater-art__service-wall"></div>
+    <div class="theater-art__bank theater-art__bank--left"></div>
+    <div class="theater-art__bank theater-art__bank--right"></div>
+    <div class="theater-art__conduit theater-art__conduit--top"></div>
+    <div class="theater-art__conduit theater-art__conduit--bottom"></div>
+    <div class="theater-art__cabinet">
+      <div class="theater-art__gauges"><i></i><i></i></div>
+      <div class="theater-art__status-lights">{% for _ in range(5) %}<i></i>{% endfor %}</div>
+      <div class="theater-art__switches">{% for _ in range(4) %}<i></i>{% endfor %}</div>
+    </div>
+    <div class="theater-art__service-lamp"></div>
+  {% else %}
+    <div class="theater-art__passage"></div>
+    <div class="theater-art__doorway">
+      <div class="theater-art__exterior"></div>
+      <div class="theater-art__rain"></div>
+      <div class="theater-art__shutter"></div>
+    </div>
+    <div class="theater-art__threshold"></div>
+    <div class="theater-art__exit-sign"></div>
+  {% endif %}
+</div>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}데모 안내 · {{ site_name }}{% endblock %}
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/setup.css') }}">
+{% endblock %}
+{% block content %}
+<section class="archive-demo settings-layout" aria-labelledby="demo-heading">
+  <header class="settings-heading">
+    <h1 id="demo-heading">데모 안내</h1>
+    <p>폐허가 된 성의 도입 장면을 미리 만나 보세요.</p>
+  </header>
+  <div class="briefing-columns">
+    <article class="briefing-scene" aria-labelledby="briefing-title">
+      <div class="briefing-text">
+        <p class="scenario-label">샘플 시나리오</p>
+        <h2 id="briefing-title">폐허가 된 성</h2>
+        <p>성문이 닫히자 서쪽 탑의 등불도 꺼졌다. 부서진 렌즈를 달빛 쪽으로 돌리는 순간, 맞은편 회랑의 벽에 희미한 문양이 떠오른다.</p>
+      </div>
+    </article>
+    <div class="briefing-details">
+      <h2>시나리오 소개</h2>
+      <dl class="briefing-settings">
+        <div><dt>장소</dt><dd>폐허가 된 성</dd></div>
+        <div><dt>첫 단서</dt><dd>서쪽 탑의 렌즈</dd></div>
+        <div><dt>목표</dt><dd>옛 성문 열기</dd></div>
+      </dl>
+      <p class="briefing-notice">이 장면은 폐성 샘플이에요. 생성된 원정은 테스트 화면에서 열 수 있어요.</p>
+      <div class="briefing-actions">
+        <a class="button-primary settings-action" href="{{ url_for('pages.setup') }}">게임 설정하기 <span aria-hidden="true">→</span></a>
+        <a class="briefing-back" href="{{ url_for('expedition.index') }}">생성된 원정 보기</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
