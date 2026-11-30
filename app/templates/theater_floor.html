@@ -1,6 +1,6 @@
 <section class="solo-location theater-floor" aria-labelledby="theater-room-title">
   {% set room = theater_layout.room %}
-  <div class="theater-room theater-room-{{ theater_layout.current }}"{% if theater_inspection %} data-room-inspection{% endif %}>
+  <div class="theater-room theater-room-{{ theater_layout.current }}"{% if theater_inspection %} data-room-inspection{% endif %}{% if scene_equipment %} data-room-equipment{% endif %}>
     {% if theater_layout.current == 'house' %}
       {{ paint_scene(look, 'theater-room-backdrop', state.solved) }}
     {% else %}
@@ -17,8 +17,15 @@
         <p class="theater-room-state theater-room-ready"><i aria-hidden="true"></i> 음향실 전원 복구</p>
       {% endif %}
     </div>
+    {% for message in get_flashed_messages(category_filter=['solo']) %}
+      <p class="solo-feedback" role="status">{{ message }}</p>
+    {% endfor %}
     {% if theater_inspection %}
       {% include "theater_inspection.html" %}
+    {% elif theater_layout.recordings %}
+      {% include "theater_recordings.html" %}
+    {% elif scene_equipment %}
+      {% include "story_mechanism.html" %}
     {% elif theater_layout.panel_here and not state.panel and not state.solved %}
       <div class="theater-room-action">
         {{ action('open', '조명 배선반 열기', 'solo-control solo-control-primary') }}
@@ -27,5 +34,5 @@
       <a class="solo-control theater-room-action" href="#solo-evidence-{{ room.object }}">복원한 기록 보기 ↑</a>
     {% endif %}
   </div>
-  {% if theater_inspection and assistant_available %}{% include "theater_assistant.html" %}{% endif %}
+  {% if assistant_available %}{% include "theater_assistant.html" %}{% endif %}
 </section>

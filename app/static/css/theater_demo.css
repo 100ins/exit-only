@@ -250,10 +250,22 @@
 
 .solo-campaign-theater .theater-assistant summary:hover { color: var(--solo-bright); }
 
-.solo-campaign-theater .theater-inspection {
-  --inspection-border: #67535d;
-  background: var(--theater-panel-grain), radial-gradient(ellipse at 48% 8%, #392733, transparent 65%), #1d1922;
+.solo-campaign-theater .solo-grid-exit:has(.theater-equipment) {
+  gap: 0;
+  border: 1px solid var(--theater-edge);
+  border-radius: 9px;
+  background: var(--theater-panel-grain), linear-gradient(115deg, var(--equipment-surround, #3a2931), #1d1922 72%);
 }
+
+.solo-campaign-theater[data-solo-stage="1"] .solo-grid-exit { --equipment-surround: #25363d; }
+
+.solo-campaign-theater .solo-grid-exit:has(.theater-equipment) :is(.solo-location, .theater-equipment) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.solo-campaign-theater .solo-grid-exit:has(.theater-equipment) .solo-view-frame { opacity: .48; }
 
 .solo-campaign-theater .story-circuit { max-width: 700px; }
 
@@ -334,6 +346,8 @@
     grid-template-areas: "location operations";
     grid-template-rows: auto;
   }
+
+  .solo-campaign-theater .solo-grid-exit:has(.theater-equipment) .solo-view { border-start-end-radius: 0; }
 
   .solo-campaign-theater:is([data-theater-board="open"], [data-solo-solved="true"]) .solo-notes {
     position: static;

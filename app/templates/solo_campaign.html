@@ -135,6 +135,8 @@
       {% set inspected = state.inspected | length %}
       {% set object_count = scene.objects | length %}
       {% set can_open = inspected == object_count %}
+      {% set scene_equipment = theater_layout and (theater_layout.recordings
+         or (theater_layout.panel_here and mechanism and state.panel and can_open)) %}
       <div class="solo-shell">
         <header class="solo-heading">
           <div>
@@ -279,12 +281,12 @@
           {% if theater_layout %}</div>{% endif %}
 
           <div class="solo-operations" id="solo-operations">
-            {% for message in get_flashed_messages(category_filter=['solo']) %}
-              <p class="solo-feedback" role="status">{{ message }}</p>
-            {% endfor %}
-            {% if theater_layout and theater_layout.recordings %}
-              {% include "theater_recordings.html" %}
-            {% elif state.solved %}
+            {% if not theater_layout %}
+              {% for message in get_flashed_messages(category_filter=['solo']) %}
+                <p class="solo-feedback" role="status">{{ message }}</p>
+              {% endfor %}
+            {% endif %}
+            {% if state.solved and not scene_equipment %}
               <section class="solo-resolved" id="solo-device" aria-labelledby="solo-device-title">
                 <span class="solo-resolved-light" aria-hidden="true"></span>
                 <div>
@@ -294,7 +296,7 @@
               </section>
             {% elif mechanism and mechanism.kind == 'water' %}
               {% include "theater_water.html" %}
-            {% elif mechanism and (device.kind == 'exit' or (state.panel and can_open and (not theater_layout or theater_layout.panel_here))) %}
+            {% elif mechanism and not scene_equipment and (device.kind == 'exit' or (state.panel and can_open and not theater_layout)) %}
               {% include "story_mechanism.html" %}
               {% if device.kind != 'exit' and not fixed_room %}
                 <div class="{{ 'solo-hint' if state.hint and device.hint else 'solo-hint-request' }}">
@@ -394,9 +396,6 @@
                   </div>
                 {% endif %}
               </section>
-            {% endif %}
-            {% if assistant_available and mechanism.kind != 'water' and not theater_inspection %}
-              {% include "theater_assistant.html" %}
             {% endif %}
           </div>
         </div>

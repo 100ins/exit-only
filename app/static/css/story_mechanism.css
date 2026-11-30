@@ -177,6 +177,28 @@
   background: radial-gradient(circle, #0b1112 32%, var(--wire) 41%, #283336 72%);
 }
 
+.solo-campaign-theater .theater-equipment .story-patch {
+  min-height: 0;
+  gap: clamp(32px, 7vh, 83px);
+  padding: 6px clamp(2px, 1.8vw, 13px);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.theater-equipment .story-patch-bank {
+  border-block: 1px solid #8f76625c;
+  background: linear-gradient(180deg, #160f155c, transparent 45%, #100b1080);
+}
+
+.theater-equipment .story-plug-tip {
+  border-radius: 3px 3px 7px 7px;
+  background: repeating-linear-gradient(90deg, #0003 0 2px, transparent 2px 5px), var(--wire, #748389);
+}
+
+.theater-equipment .story-socket-tip { border-color: #b09c88; }
+.theater-equipment .story-socket[data-connected="true"] .story-socket-tip { border-color: var(--wire); }
+
 .story-circuit {
   display: grid;
   grid-template-columns: minmax(22px, .58fr) repeat(var(--columns, 5), minmax(0, 1fr)) minmax(48px, 1.38fr);
@@ -345,6 +367,30 @@ button.story-circuit-cell:hover { border-color: #92aeb2; }
   transform: translateX(calc(var(--lock, 0) * 132%));
 }
 
+.solo-campaign-theater .theater-equipment .story-latch {
+  grid-template-columns: minmax(70px, .38fr) minmax(0, 1fr);
+  gap: clamp(10px, 2vw, 20px);
+  padding: 6px 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.story-latch-linkage {
+  min-height: 94px;
+  border: 2px solid #7c6b60;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg, #a7938216 0 1px, transparent 1px 8px), #18151a;
+}
+
+.story-latch-linkage .story-latch-bolt {
+  left: 12%;
+  width: 66%;
+  height: 11px;
+  background: repeating-linear-gradient(90deg, #0003 0 2px, transparent 2px 12px),
+    linear-gradient(0deg, #544839, #ac9880 54%, #debca3 61%, #605044 84%);
+}
+
 .story-latch-controls {
   display: grid;
   align-content: center;
@@ -433,6 +479,8 @@ button.story-circuit-cell:hover { border-color: #92aeb2; }
   .story-circuit { grid-template-columns: minmax(22px, .58fr) repeat(var(--columns, 5), minmax(0, 1fr)) minmax(45px, 1.38fr); }
   .story-latch { grid-template-columns: 1fr; }
   .story-latch-housing { min-height: 96px; }
+  .solo-campaign-theater .theater-equipment .story-latch { grid-template-columns: 1fr; }
+  .story-latch-linkage { min-height: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

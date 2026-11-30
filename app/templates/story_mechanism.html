@@ -5,12 +5,12 @@
 } %}
 {% set actions = {'patch': 'story_patch', 'circuit': 'story_route', 'latch': 'story_latch'} %}
 {% set instrument = labels[mechanism.kind] %}
-<section class="solo-device story-instrument" id="solo-device" aria-labelledby="solo-device-title"
+<section class="solo-device story-instrument{% if fixed_room %} theater-equipment{% endif %}" id="solo-device" aria-labelledby="solo-device-title"
          data-solo-panel="{{ mechanism.kind }}" data-story-mechanism>
   <script type="application/json" data-mechanism-settings>{{ mechanism | tojson }}</script>
   <div class="story-instrument-heading">
     <div>
-      <p class="story-instrument-label">{{ instrument[0] }}</p>
+      {% if not fixed_room %}<p class="story-instrument-label">{{ instrument[0] }}</p>{% endif %}
       <h2 id="solo-device-title" tabindex="-1">{{ device.device }}</h2>
     </div>
     {% if mechanism.kind != 'latch' %}<a class="solo-notes-jump" href="#solo-notes-title">기록 다시 보기 ↑</a>{% endif %}
@@ -57,9 +57,11 @@
       <div class="story-machine story-circuit" data-circuit-grid role="group" aria-label="전원 배선 타일"></div>
     {% else %}
       <div class="story-machine story-latch" data-latch-board>
-        <div class="story-latch-housing" aria-hidden="true">
-          <span class="story-latch-leaf story-latch-leaf-left"></span>
-          <span class="story-latch-leaf story-latch-leaf-right"></span>
+        <div class="story-latch-housing{% if mechanism.winch %} story-latch-linkage{% endif %}" aria-hidden="true">
+          {% if not mechanism.winch %}
+            <span class="story-latch-leaf story-latch-leaf-left"></span>
+            <span class="story-latch-leaf story-latch-leaf-right"></span>
+          {% endif %}
           <span class="story-latch-bolt story-latch-bolt-safety"></span>
           <span class="story-latch-bolt story-latch-bolt-lock"></span>
         </div>

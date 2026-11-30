@@ -71,6 +71,25 @@
   box-shadow: inset 0 1px #ffffff10, 0 .28rem .45rem #0003;
 }
 
+.solo-campaign-theater .theater-equipment .theater-water-instruments {
+  gap: 0;
+  border-block: 1px solid #7a696268;
+  background: linear-gradient(180deg, #100d124d, transparent 55%, #100d124d);
+}
+
+.solo-campaign-theater .theater-equipment :is(.theater-water-tank, .theater-water-distributor) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.solo-campaign-theater .theater-equipment .theater-water-distributor {
+  border-inline-start: 1px solid #7a696268;
+}
+
+.theater-equipment .theater-water-safety { padding-inline: 0; border: 0; }
+
 .theater-water-tank { grid-area: tank; display: grid; grid-template-rows: auto 1fr auto; gap: .68rem; }
 .theater-water-reading h3 { color: var(--water-ink); font-size: .9rem; }
 .theater-water-reading strong { color: var(--water-cyan); font: 700 1.65rem/1 ui-monospace, monospace; }
@@ -150,6 +169,45 @@
 .theater-water-slider:focus-visible { outline: 2px solid var(--water-cyan); outline-offset: 3px; }
 .theater-water-slider-ends { margin-top: -.5rem; color: var(--water-muted); font-size: .73rem; }
 
+.theater-equipment .theater-water-slider {
+  appearance: none;
+  background: transparent;
+}
+
+.theater-equipment .theater-water-slider::-webkit-slider-runnable-track {
+  height: 12px;
+  border: 1px solid #687472;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #668d8170 0 1px, transparent 1px 11px), #152325;
+}
+
+.theater-equipment .theater-water-slider::-moz-range-track {
+  height: 12px;
+  border: 1px solid #687472;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #668d8170 0 1px, transparent 1px 11px), #152325;
+}
+
+.theater-equipment .theater-water-slider::-webkit-slider-thumb {
+  width: 27px;
+  height: 24px;
+  margin-top: -7px;
+  border: 1px solid #b2c5b7;
+  border-radius: 3px;
+  appearance: none;
+  background: repeating-linear-gradient(90deg, #48665c 0 3px, #799589 3px 6px);
+  box-shadow: 0 2px 5px #090b0cee;
+}
+
+.theater-equipment .theater-water-slider::-moz-range-thumb {
+  width: 25px;
+  height: 22px;
+  border: 1px solid #b2c5b7;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #48665c 0 3px, #799589 3px 6px);
+  box-shadow: 0 2px 5px #090b0cee;
+}
+
 .theater-water-pin-status {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -221,6 +279,10 @@
   }
   .theater-water-gauge { min-height: 5rem; }
   .theater-water-actions form { margin-inline-start: 0; }
+  .solo-campaign-theater .theater-equipment .theater-water-distributor {
+    border-inline-start: 0;
+    border-top: 1px solid #7a696268;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

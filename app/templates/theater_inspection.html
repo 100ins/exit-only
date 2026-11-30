@@ -17,35 +17,37 @@
 
     {% if inspection.kind == 'optics' %}
       <script type="application/json" data-optics-layout>{{ {'mask': inspection.mask, 'film': inspection.film, 'pattern': inspection.pattern} | tojson }}</script>
-      <div class="theater-lightbox">
-        <figure>
-          <figcaption>필름 투사면</figcaption>
-          <div class="theater-light-grid theater-light-output" role="img" aria-label="필름 투사면" data-optics-output>
-            {% for cell in range(25) %}<span aria-hidden="true" data-optics-cell="{{ cell }}"{% if cell not in inspection.mask %} data-optics-shade{% endif %}></span>{% endfor %}
-          </div>
-        </figure>
-        <figure>
-          <figcaption>검수 카드</figcaption>
-          <div class="theater-light-grid theater-light-reference" role="img" aria-label="검수 카드{% for cell in inspection.pattern %}, {{ cell // 5 + 1 }}행 {{ cell % 5 + 1 }}열{% endfor %}">
-            {% for cell in range(25) %}<span aria-hidden="true"{% if cell in inspection.pattern %} data-lit="true"{% endif %}></span>{% endfor %}
-          </div>
-        </figure>
-      </div>
-      <div class="theater-optics-controls">
-        <div class="theater-shift-control">
-          <div class="theater-shift-caption">
-            <label for="theater-optics-shift">필름 좌우 위치</label>
-            <output for="theater-optics-shift" data-optics-position>왼쪽</output>
-          </div>
-          <div class="theater-stepper">
-            <button class="solo-control" type="button" data-optics-step="-1" aria-label="필름을 왼쪽으로 한 칸">←</button>
-            <input id="theater-optics-shift" type="range" min="0" max="2" value="0" data-optics-shift>
-            <button class="solo-control" type="button" data-optics-step="1" aria-label="필름을 오른쪽으로 한 칸">→</button>
-          </div>
+      <div class="inspection-optics-unit">
+        <div class="theater-lightbox">
+          <figure class="inspection-projection-face">
+            <figcaption>필름 투사면</figcaption>
+            <div class="theater-light-grid theater-light-output" role="img" aria-label="필름 투사면" data-optics-output>
+              {% for cell in range(25) %}<span aria-hidden="true" data-optics-cell="{{ cell }}"{% if cell not in inspection.mask %} data-optics-shade{% endif %}></span>{% endfor %}
+            </div>
+          </figure>
+          <figure class="inspection-reference-sheet">
+            <figcaption>검수 카드</figcaption>
+            <div class="theater-light-grid theater-light-reference" role="img" aria-label="검수 카드{% for cell in inspection.pattern %}, {{ cell // 5 + 1 }}행 {{ cell % 5 + 1 }}열{% endfor %}">
+              {% for cell in range(25) %}<span aria-hidden="true"{% if cell in inspection.pattern %} data-lit="true"{% endif %}></span>{% endfor %}
+            </div>
+          </figure>
         </div>
-        <div class="theater-optics-rotation">
-          <button class="solo-control" type="button" data-optics-turn><span aria-hidden="true">↻</span> 90° 돌리기</button>
-          <output data-optics-direction aria-label="필름 회전각">0°</output>
+        <div class="theater-optics-controls">
+          <div class="theater-shift-control">
+            <div class="theater-shift-caption">
+              <label for="theater-optics-shift">필름 좌우 위치</label>
+              <output for="theater-optics-shift" data-optics-position>왼쪽</output>
+            </div>
+            <div class="theater-stepper">
+              <button class="solo-control" type="button" data-optics-step="-1" aria-label="필름을 왼쪽으로 한 칸">←</button>
+              <input id="theater-optics-shift" type="range" min="0" max="2" value="0" data-optics-shift>
+              <button class="solo-control" type="button" data-optics-step="1" aria-label="필름을 오른쪽으로 한 칸">→</button>
+            </div>
+          </div>
+          <div class="theater-optics-rotation">
+            <button class="solo-control" type="button" data-optics-turn><span aria-hidden="true">↻</span> 90° 돌리기</button>
+            <output data-optics-direction aria-label="필름 회전각">0°</output>
+          </div>
         </div>
       </div>
     {% elif inspection.kind == 'align' %}

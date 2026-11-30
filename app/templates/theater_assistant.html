@@ -6,16 +6,33 @@
     <span class="theater-assistant-chevron" aria-hidden="true"></span>
   </summary>
   <div class="theater-assistant-body">
+    {% if theater_inspection %}
+      {% set examples = {
+        'optics': '투사면이랑 검수 카드에서 뭘 비교해야 해?',
+        'align': '대본의 첫 조각은 어떻게 찾아?',
+        'weights': '추를 걸기 전에 어떤 기록을 봐야 해?'
+      } %}
+      {% set example = examples[theater_inspection.kind] %}
+    {% elif device.kind == 'water' %}
+      {% set example = '초록불은 무슨 뜻이야?' %}
+    {% elif theater_layout and theater_layout.current == 'sound' %}
+      {% set example = '어떤 파형을 맞춰야 해?' if theater_layout.power_on else '녹음 장치 전원은 어디서 켜?' %}
+    {% elif theater_layout and theater_layout.current == 'booth' and not theater_layout.power_on %}
+      {% set example = '케이블을 꽂는 순서는 어디서 확인해?' %}
+    {% else %}
+      {% set example = '지금 방에서 뭘 먼저 조사하면 돼?' %}
+    {% endif %}
     <form class="theater-assistant-form" data-theater-assistant-form method="post" action="{{ url_for('story_room.ask') }}">
       {{ stage_field() }}
       <input type="hidden" name="draft" value="">
       <label class="solo-sr" for="theater-question">질문</label>
       <textarea id="theater-question" name="question" rows="2" minlength="2" maxlength="180" required
-                placeholder="{{ '초록불은 무슨 뜻이야?' if device.kind == 'water' else
-                  '어떤 파형을 맞춰야 해?' if theater_layout and theater_layout.current == 'sound' and theater_layout.power_on
-                  else '이 장치는 어디부터 보면 돼?' }}">{{ assistant_question }}</textarea>
+                placeholder="궁금한 점을 적어 주세요" aria-describedby="theater-question-example">{{ assistant_question }}</textarea>
       <button type="submit" class="theater-assistant-send">질문 보내기 <span aria-hidden="true">↑</span></button>
     </form>
+    <p class="theater-assistant-example" id="theater-question-example">
+      <span>예시</span> <q>{{ example }}</q>
+    </p>
     <div id="theater-assistant-answer"{% if not assistant_exchange %} hidden{% endif %} class="theater-assistant-exchange"
          role="region" tabindex="0" aria-label="AI 무대 조수 답변">
       <p class="theater-assistant-question"><b>내 질문</b> <span data-theater-assistant-question>{{ assistant_exchange.question if assistant_exchange }}</span></p>

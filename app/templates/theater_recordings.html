@@ -1,4 +1,4 @@
-<section class="solo-device theater-recordings" id="solo-device" aria-labelledby="solo-device-title" data-theater-recordings>
+<section class="solo-device theater-equipment theater-recordings" id="solo-device" aria-labelledby="solo-device-title" data-theater-recordings>
   <script type="application/json" data-recording-cues>{{ theater_layout.recordings | tojson }}</script>
   {% if state.theater_sound_open %}
     <div class="theater-recording-open">
@@ -19,11 +19,6 @@
       </div>
       <span class="theater-recording-power"><i aria-hidden="true"></i> 전원 연결</span>
     </div>
-    <ul class="theater-recording-key" aria-label="파형 표식">
-      <li><i data-signal="bell" aria-hidden="true"></i> 짧은 종</li>
-      <li><i data-signal="double" aria-hidden="true"></i> 짧은 종 두 번</li>
-      <li><i data-signal="voice" aria-hidden="true"></i> 목소리</li>
-    </ul>
     <div class="theater-tapes">
       {% for track in theater_layout.recordings %}
         {% set track_index = loop.index0 %}
@@ -47,6 +42,11 @@
       <div class="theater-wave-scale" aria-hidden="true">
         {% for tick in range(-2, 17) %}<span>{{ tick if tick % 3 == 0 else '' }}</span>{% endfor %}
       </div>
+      <ul class="theater-recording-key" aria-label="파형 표식">
+        <li><i data-signal="bell" aria-hidden="true"></i> 짧은 종</li>
+        <li><i data-signal="double" aria-hidden="true"></i> 짧은 종 두 번</li>
+        <li><i data-signal="voice" aria-hidden="true"></i> 목소리</li>
+      </ul>
     </div>
     <form class="theater-recording-controls" data-recording-form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
       {{ stage_field() }}

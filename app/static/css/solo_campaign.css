@@ -431,6 +431,19 @@
   padding: 0 10px 10px;
 }
 
+.theater-assistant-example {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-inline: 4px;
+  color: var(--solo-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.theater-assistant-example span { color: var(--solo-bright); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.theater-assistant-example q { min-width: 0; quotes: "“" "”"; }
+
 .theater-assistant-exchange {
   display: grid;
   gap: 8px;
