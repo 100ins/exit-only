@@ -340,6 +340,21 @@
 .theater-assistant-toggle { white-space: nowrap; }
 .theater-assistant-toggle[aria-expanded="true"] { border-color: var(--solo-bright); }
 
+.theater-assistant-count {
+  min-width: 2.65em;
+  padding: 2px 5px;
+  border: 1px solid #8a6a4c;
+  border-radius: 4px;
+  background: #dcc69d14;
+  color: #f0d8ae;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.theater-assistant-count[data-exhausted] { background: #ad72691c; border-color: #825953; color: #edbfb3; }
+
 .theater-assistant-icon {
   position: relative;
   display: grid;
@@ -421,6 +436,26 @@
 
 .theater-assistant-heading h2 { margin: 0; font-size: 15px; }
 .theater-assistant-heading .theater-assistant-close { min-height: 36px; padding: 4px 9px; font-size: 12px; }
+
+.theater-assistant-usage {
+  color: var(--solo-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.theater-assistant-usage strong {
+  margin-inline-start: 4px;
+  color: var(--solo-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.theater-assistant-exhausted {
+  border-inline-start: 2px solid #a17a65;
+  padding-inline-start: 8px;
+  color: #e1ccaf;
+  font-size: 13px;
+  line-height: 1.5;
+}
 
 .theater-assistant-example {
   display: flex;
@@ -531,6 +566,8 @@
   color: var(--solo-muted);
   cursor: wait;
 }
+
+.theater-assistant[data-exhausted] .theater-assistant-send:disabled { cursor: not-allowed; }
 
 @media (min-width: 1180px) {
   .theater-play-layout:has(> .theater-assistant[open]:not([hidden])) {

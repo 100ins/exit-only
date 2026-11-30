@@ -47,7 +47,7 @@ def index():
 def render_campaign(game, state, source, *, endpoint="solo", room_look=None, form_token=None, scene_image=None,
                     mechanism=None, fixed_room=False, assistant_available=False,
                     assistant_exchange=None, assistant_error="", assistant_question="", theater_inspection=None,
-                    theater_layout=None):
+                    theater_layout=None, assistant_remaining=None, assistant_limit=None):
     scene = game["scenes"][state["stage"] if state else 0]
     puzzle = scene["puzzle"]
     objects = scene["objects"]
@@ -77,7 +77,8 @@ def render_campaign(game, state, source, *, endpoint="solo", room_look=None, for
                            room_look=room_look, form_token=form_token, scene_image=scene_image, mechanism=mechanism,
                            fixed_room=fixed_room, assistant_available=assistant_available,
                            assistant_exchange=assistant_exchange, assistant_error=assistant_error,
-                           assistant_question=assistant_question, theater_inspection=theater_inspection,
+                           assistant_question=assistant_question, assistant_remaining=assistant_remaining,
+                           assistant_limit=assistant_limit, theater_inspection=theater_inspection,
                            theater_layout=theater_layout)
 
 

@@ -1,6 +1,8 @@
+from hashlib import sha256
 import json
 import re
 import secrets
+import sqlite3
 import unicodedata
 from pathlib import Path
 from time import time
@@ -8,13 +10,16 @@ from uuid import uuid4
 
 from flask import (Blueprint, abort, current_app, flash, get_flashed_messages, jsonify, redirect, render_template,
                    request, send_file, session, url_for)
+from itsdangerous import BadSignature, URLSafeSerializer
 
 from ..ai.image_story_room import generate_background, generate_image_story
 from ..ai.story_room import StoryGenerationError, generate_story_room
 from ..ai.theater_hint import choose_hint_topics
-from ..game.fixed_theater import FIXED_REFERENCE, fixed_theater
+from ..game.fixed_theater import (FIXED_REFERENCE, fixed_theater, inspection_feedback, patch_feedback,
+                                  sound_feedback, water_feedback, water_hint_controls)
 from ..game.solo_campaign import compile_story_room
 from ..game.story_mechanics import mechanism_for, operate_mechanism, trace_circuit
+from ..game.theater_hint_quota import HINT_LIMIT, TheaterHintQuota
 from ..game.theater_inspection import (inspection_for, inspection_position, read_inspection_position,
                                       visible_inspection_index)
 from ..game.theater_layout import (DIRECTOR_RECORDING, RECORDINGS, RECORDING_SHIFT_LIMIT, ROOMS,
@@ -31,12 +36,16 @@ IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp")
 MECHANISM_ACTIONS = {"story_patch", "story_route", "story_water", "story_latch"}
 CAMPAIGN_ACTIONS = {"inspect", "open", "hint", "next"}
 ASSISTANT_ERROR = "theater-assistant-error"
+ASSISTANT_EXHAUSTED = "이번 탐사에서 받을 수 있는 힌트 5개를 모두 사용했어요."
+HINT_COOKIE_PATH = "/story-room"
 QUESTION_LIMIT = 180
 GENERAL_HELP_QUESTIONS = frozenset({
     "어떻게풀어", "어떻게풀어요", "어떻게풀지", "어떻게풀어야돼", "어떻게풀어야해",
     "어떻게풀어야돼요", "어떻게푸는거야", "어떻게푸나요", "어떻게해", "어떻게해야돼",
     "어떻게조작해", "어디부터봐", "뭐부터해", "뭐부터해야해", "힌트", "힌트줘", "힌트좀줘",
-    "힌트주세요", "힌트좀주세요", "도와줘", "모르겠어",
+    "힌트주세요", "힌트좀주세요", "도와줘", "모르겠어", "다른힌트", "다른힌트줘", "다른힌트좀줘",
+    "좀더자세히", "더자세히", "더구체적으로", "다음은", "그다음은", "힌트한단계더", "힌트더줘", "힌트좀더줘",
+    "왜안돼", "왜안돼요",
 })
 INSPECTION_ACTIONS = {"inspect", "recover_evidence", "close_inspection"}
 INSPECTION_ERROR = "theater-inspection-error"
@@ -57,6 +66,64 @@ def check_form():
 
 def story_path(reference):
     return Path(current_app.instance_path) / "story_rooms" / f"{reference}.json"
+
+
+def hint_quota():
+    path = current_app.config.get("THEATER_HINT_DB_PATH")
+    return TheaterHintQuota(Path(path) if path else Path(current_app.instance_path) / "theater_hint_usage.sqlite3")
+
+
+def hint_run_id():
+    # The form token is stable through stage transitions and exists in older signed sessions.
+    return sha256(session[TOKEN].encode()).hexdigest()
+
+
+def hint_cookie_name(run_id, used):
+    return f"exit_only_hint_{run_id[:20]}_{used}"
+
+
+def hint_cookie_signer():
+    return URLSafeSerializer(current_app.secret_key, salt="exit-only-hint-watermark")
+
+
+def hint_watermark(run_id):
+    signer = hint_cookie_signer()
+    for used in range(HINT_LIMIT, 0, -1):
+        cookie = request.cookies.get(hint_cookie_name(run_id, used))
+        if cookie:
+            try:
+                if signer.loads(cookie) == [run_id, used]:
+                    return used
+            except BadSignature:
+                pass
+    return 0
+
+
+def clear_hint_watermarks(response, run_id, below):
+    for used in range(1, below):
+        name = hint_cookie_name(run_id, used)
+        if name in request.cookies:
+            response.delete_cookie(name, path=HINT_COOKIE_PATH)
+
+
+def stamp_hint_watermark(response, run_id, remaining):
+    used = HINT_LIMIT - remaining
+    # Distinct names keep a later success intact even if an earlier response is delivered last.
+    response.set_cookie(hint_cookie_name(run_id, used), hint_cookie_signer().dumps([run_id, used]),
+                        httponly=True, secure=request.is_secure or current_app.config["SESSION_COOKIE_SECURE"],
+                        samesite="Lax", path=HINT_COOKIE_PATH)
+    clear_hint_watermarks(response, run_id, used)
+    return response
+
+
+def hint_remaining():
+    run_id = hint_run_id()
+    minimum_used = hint_watermark(run_id)
+    try:
+        return hint_quota().remaining(run_id, minimum_used)
+    except (OSError, sqlite3.Error):
+        current_app.logger.warning("Could not read theater hint allowance")
+        return HINT_LIMIT - minimum_used if minimum_used else None
 
 
 def sample_draft(name):
@@ -204,6 +271,7 @@ def play_room():
         if attempt is not None:
             mechanism["draft"] = attempt
     assistant_available = bool(fixed_room and mechanism and mechanism["kind"] != "latch")
+    assistant_remaining = hint_remaining() if assistant_available else None
     assistant_errors = get_flashed_messages(category_filter=[ASSISTANT_ERROR]) if assistant_available else []
     layout = theater_layout(state) if fixed_room and state and state["stage"] == 0 else None
     if layout and layout["current"] == "sound" and layout["power_on"]:
@@ -233,6 +301,7 @@ def play_room():
                            assistant_exchange=state.get("assistant_exchange") if assistant_available else None,
                            assistant_error=assistant_errors[-1] if assistant_errors else "",
                            assistant_question=state.get("assistant_question", "") if assistant_available else "",
+                           assistant_remaining=assistant_remaining, assistant_limit=HINT_LIMIT,
                            theater_inspection=investigation, theater_layout=layout)
 
 
@@ -299,7 +368,8 @@ def assistant_context(scene, state, mechanism):
         "current_setup": setup_summary,
     }
     if mechanism["kind"] == "water":
-        context.update(location=scene["title"], active_device=scene["puzzle"]["device"])
+        context.update(location=scene["title"], active_device=scene["puzzle"]["device"],
+                       current_setup=state.get("assistant_controls"))
     if location is not None:
         active = visible_inspection_index(state)
         inspection = inspection_for(0, active)
@@ -350,14 +420,14 @@ def inspect_theater_object(state, action, target, value):
 
 def asks_for_general_help(question):
     compact = re.sub(r"[\s?!.,…]+", "", question)
-    compact = re.sub(r"^(?:이거(?:를)?|이걸|이건|이것을?|여기서|이장치를?|이퍼즐을?)", "", compact)
+    compact = re.sub(r"^(?:이거(?:를)?|이걸|이건|이게|이것을?|여기서|이장치를?|이퍼즐을?)", "", compact)
     compact = re.sub(r"^어(?:케|캐)", "어떻게", compact)
     return compact in GENERAL_HELP_QUESTIONS
 
 
 def current_device_topics(state, mechanism, topics):
     if mechanism["kind"] == "water":
-        return [topic_id for topic_id in ("water_start", "water_pump", "water_pin", "water_interruption")
+        return [topic_id for topic_id in ("water_start", "water_headroom", "water_pump", "water_pin", "water_interruption")
                 if topic_id in topics]
     active = visible_inspection_index(state)
     if active is not None:
@@ -370,7 +440,25 @@ def current_device_topics(state, mechanism, topics):
     return [topic_id for topic_id, topic in topics.items() if topic.get("room") == location]
 
 
-def theater_answer(question, scene, state, mechanism):
+def current_setup_feedback(state, mechanism, context):
+    setup = context["current_setup"]
+    if not setup:
+        return None
+    if mechanism["kind"] == "water":
+        return water_feedback(setup)
+    if "positions" in setup:
+        definition = inspection_for(state["stage"], visible_inspection_index(state))
+        if definition and (set(state["inspected"]).issuperset(definition.get("requires", ()))
+                           and inspection_position(definition, setup["positions"])):
+            return inspection_feedback(definition, setup["positions"])
+    if "reference_shift" in setup:
+        return sound_feedback(setup["reference_shift"])
+    if "connected_cables" in setup and {0, 1, 2}.issubset(state["inspected"]):
+        return patch_feedback(setup["connected_cables"])
+    return None
+
+
+def theater_answer(question, scene, state, mechanism, *, previous_topics=()):
     if (not 2 <= len(question) <= QUESTION_LIMIT or any(
         unicodedata.category(char).startswith("C") and char not in "\n\t" for char in question
     )):
@@ -386,18 +474,35 @@ def theater_answer(question, scene, state, mechanism):
               and (not topic.get("attempt_only")
                    or (theater_location(state) == "booth" and "mechanism_attempt" in state))}
     context = assistant_context(scene, state, mechanism)
+    feedback = current_setup_feedback(state, mechanism, context)
     focused = current_device_topics(state, mechanism, topics) if asks_for_general_help(question) else []
+    if feedback:
+        topic_id, topic_text = feedback
+        topics = {topic_id: {"id": topic_id, "text": topic_text}, **topics}
+        context["control_feedback_topic"] = topic_id
+        if focused:
+            focused.insert(0, topic_id)
+    recent = tuple(topic_id for topic_id in previous_topics if topic_id in topics)
+    if recent:
+        context["previously_shown_topics"] = list(dict.fromkeys(recent))
     if focused:
+        new_topics = [topic_id for topic_id in focused if topic_id not in recent]
+        if new_topics:
+            focused = new_topics
+        elif len(focused) > 1 and recent:
+            focused = [topic_id for topic_id in focused if topic_id != recent[-1]]
         context["current_device_topics"] = focused
     selected = choose_hint_topics(question, context, list(topics.values()))
     if focused:
         selected = [topic_id for topic_id in selected if topic_id in focused] or focused[:1]
+        # Keep a new observation about the actual controls first on general questions.
+        selected = focused[:1] if feedback and focused[0] == feedback[0] else selected[:1]
     if not selected:
         raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
     return {
         "question": question,
         "answer": " ".join(topics[topic_id]["text"] for topic_id in selected),
-    }
+    }, tuple(selected)
 
 
 @story_room.post("/theater/ask")
@@ -405,12 +510,14 @@ def ask():
     check_form()
     wants_json = request.accept_mimetypes.best_match(("text/html", "application/json")) == "application/json"
     state = session.get(STATE)
-    active = (session.get(GAME) == FIXED_REFERENCE and state and state["revision"] == FIXED_REFERENCE
-              and not (state["solved"] or state["finished"]) and request.form.get("stage") == str(state["stage"]))
+    fixed_run = session.get(GAME) == FIXED_REFERENCE and state and state["revision"] == FIXED_REFERENCE
+    active = (fixed_run and not (state["solved"] or state["finished"])
+              and request.form.get("stage") == str(state["stage"]))
     scene = fixed_theater()[0]["scenes"][state["stage"]] if active else None
     if not scene or not scene.get("hint_topics"):
         if wants_json:
-            return jsonify(error="현재 장면에서는 이 질문을 보낼 수 없어요."), 409
+            return jsonify(error="현재 장면에서는 이 질문을 보낼 수 없어요.",
+                           remaining=hint_remaining() if fixed_run else None, limit=HINT_LIMIT), 409
         return redirect(url_for(".play_room"), code=303)
 
     # An answer may finish after a game action. Keep background requests from writing an older cookie.
@@ -422,10 +529,14 @@ def ask():
     draft = assistant_draft(raw_draft, mechanism) if board_open else None
     if draft is not None:
         state["assistant_draft"] = draft
+    scope = f"stage:{state['stage']}"
+    if mechanism["kind"] == "water":
+        state["assistant_controls"] = water_hint_controls(raw_draft)
     if state["stage"] == 0:
         location = theater_location(state)
-        active = visible_inspection_index(state)
-        inspection = inspection_for(0, active)
+        active_inspection = visible_inspection_index(state)
+        inspection = inspection_for(0, active_inspection)
+        scope = f"inspection:{active_inspection}" if inspection else f"room:{location}"
         if inspection:
             position = read_inspection_position(inspection, raw_draft) if raw_draft else state.get("inspection_draft")
             if position is not None:
@@ -435,19 +546,52 @@ def ask():
             state["assistant_controls"] = {"reference_shift": offset if offset is not None else
                                            state.get("theater_sound_offset", 0)}
     question = unicodedata.normalize("NFC", request.form.get("question", "")).strip()
+    run_id = hint_run_id()
+    minimum_used = hint_watermark(run_id)
+    quota = hint_quota()
+    remaining = None
     try:
-        exchange = theater_answer(question, scene, state, mechanism)
-    except StoryGenerationError as error:
+        reservation = quota.reserve(run_id, scope, minimum_used)
+        remaining = reservation.remaining
+        if not remaining:
+            raise StoryGenerationError(ASSISTANT_EXHAUSTED, 429)
+        if not reservation.token:
+            raise StoryGenerationError("이미 보낸 질문의 답변을 기다리고 있어요.", 409)
+        delivered_topics = ()
+        try:
+            exchange, delivered_topics = theater_answer(
+                question, scene, state, mechanism, previous_topics=reservation.previous_topics
+            )
+            if not delivered_topics:
+                raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
+        finally:
+            remaining = quota.finish(run_id, scope, reservation.token, delivered_topics)
+        if remaining is None:
+            remaining = quota.remaining(run_id, minimum_used)
+            raise StoryGenerationError(ASSISTANT_EXHAUSTED if not remaining else "질문을 다시 보내 주세요.",
+                                       429 if not remaining else 409)
+    except (StoryGenerationError, OSError, sqlite3.Error) as error:
+        if isinstance(error, StoryGenerationError):
+            message, status = str(error), error.status
+        else:
+            current_app.logger.warning("Could not update theater hint allowance")
+            message, status = "힌트 사용 횟수를 확인할 수 없어요. 잠시 뒤 다시 보내 주세요.", 503
+            remaining = HINT_LIMIT - minimum_used if minimum_used else None
         if wants_json:
-            return jsonify(error=str(error)), error.status
+            return jsonify(error=message, remaining=remaining, limit=HINT_LIMIT), status
         state.pop("assistant_exchange", None)
         state["assistant_question"] = question[:QUESTION_LIMIT]
-        flash(str(error), ASSISTANT_ERROR)
+        flash(message, ASSISTANT_ERROR)
     else:
         if wants_json:
-            return jsonify(exchange)
+            return stamp_hint_watermark(jsonify(**exchange, remaining=remaining, limit=HINT_LIMIT),
+                                        run_id, remaining)
         state.pop("assistant_question", None)
         state["assistant_exchange"] = exchange
+        state.pop("assistant_controls", None)
+        session[STATE] = state
+        response = redirect(url_for(".play_room", _anchor="theater-assistant"), code=303)
+        return stamp_hint_watermark(response, run_id, remaining)
     state.pop("assistant_controls", None)
     session[STATE] = state
     return redirect(url_for(".play_room", _anchor="theater-assistant"), code=303)
@@ -468,6 +612,12 @@ def act():
     exploring = reference == FIXED_REFERENCE and state["stage"] == 0 and not state["solved"] and not state["finished"]
     if action == "restart":
         session.pop(STATE)
+        if reference == FIXED_REFERENCE:
+            previous_run_id = hint_run_id()
+            session[TOKEN] = secrets.token_urlsafe(24)
+            response = redirect(url_for(".play_room"), code=303)
+            clear_hint_watermarks(response, previous_run_id, HINT_LIMIT + 1)
+            return response
     elif exploring and action in ("walk", "match_recordings"):
         message = (walk_theater(state, request.form.get("target", "")) if action == "walk"
                    else match_recordings(state, value))

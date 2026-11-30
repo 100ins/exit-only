@@ -3,6 +3,7 @@ function mountTheaterWater(campaign, signal) {
   if (!panel) return;
 
   const settings = JSON.parse(panel.querySelector("[data-water-settings]").textContent);
+  const assistant = campaign.querySelector("[data-theater-assistant-form]");
   const elements = {};
   for (const name of ["board", "level", "gauge", "safety", "trend", "pump", "pin", "pump-power", "pin-power",
     "allocation", "hold", "hold-label", "status", "reset", "resume", "form", "draft", "submit"]) {
@@ -21,6 +22,12 @@ function mountTheaterWater(campaign, signal) {
   let started = false;
   let logFull = false;
   let timer = null;
+
+  assistant?.addEventListener("submit", () => {
+    assistant.elements.namedItem("draft").value = JSON.stringify({
+      water, allocation, charge, running: timer !== null,
+    });
+  }, {capture: true, signal});
 
   function hasLatched() {
     return charge >= settings.hold_ticks;

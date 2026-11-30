@@ -71,6 +71,9 @@
               aria-controls="theater-assistant" aria-expanded="false" hidden>
         <span class="theater-assistant-icon" aria-hidden="true"></span>
         <span>AI 무대 조수</span>
+        <span class="theater-assistant-count" {% if assistant_remaining == 0 %}data-exhausted{% endif %}>
+          <span class="solo-sr">남은 힌트 </span><span data-theater-assistant-count>{{ assistant_remaining if assistant_remaining is number else '—' }}/{{ assistant_limit }}</span>
+        </span>
         <span class="theater-assistant-status" data-theater-assistant-status></span>
       </button>
       <span class="solo-sr" role="status" data-theater-assistant-live></span>

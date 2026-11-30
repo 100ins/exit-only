@@ -1,12 +1,15 @@
 from http.client import HTTPSConnection
 import json
+from pathlib import Path
 import socket
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
 from markupsafe import escape
 
 from app import create_app
+from app.ai.story_room import StoryGenerationError
 from app.game.fixed_theater import fixed_theater
 from app.game.theater_inspection import inspection_for
 
@@ -23,7 +26,10 @@ def raw_provider_reply(payload):
 
 class FixedTheaterTest(unittest.TestCase):
     def setUp(self):
-        self.client = create_app({"TESTING": True}).test_client()
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.hint_db = Path(directory.name) / "hints.sqlite3"
+        self.client = create_app({"TESTING": True, "THEATER_HINT_DB_PATH": self.hint_db}).test_client()
         self.game, _ = fixed_theater()
 
     def post(self, path, **fields):
@@ -283,18 +289,26 @@ class FixedTheaterTest(unittest.TestCase):
 
     def test_vague_question_stays_on_the_visible_inspection(self):
         self.start()
-        for reply in (provider_reply("patch_search"), provider_reply()):
-            with self.subTest(reply=reply):
-                with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
-                    response = self.post("/theater/ask", stage="0", question="이거 어떻게 풀어?",
-                                         draft="[1,0]")
-                    gemini.assert_called_once()
-                    sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
-                self.assertEqual(sent["play_context"]["active_device"], "객석 검광기")
-                self.assertEqual(sent["play_context"]["current_setup"], {"positions": [1, 0]})
-                self.assertEqual(sent["play_context"]["current_device_topics"], ["optics_pattern"])
-                self.assertIn(self.hint_text(0, "optics_pattern"), response)
-                self.assertNotIn(self.hint_text(0, "patch_search"), response)
+        with patch("app.ai.theater_hint._request_json",
+                   side_effect=[provider_reply("patch_search"), provider_reply("optics_missing_7")]) as gemini:
+            first = self.post("/theater/ask", stage="0", question="이거 어떻게 풀어?", draft="[1,0]")
+            second = self.post("/theater/ask", stage="0", question="좀 더 자세히", draft="[1,0]")
+            self.assertEqual(gemini.call_count, 2)
+            first_context, second_context = [
+                json.loads(call.args[1]["contents"][0]["parts"][0]["text"])["play_context"]
+                for call in gemini.call_args_list
+            ]
+        self.assertEqual(first_context["active_device"], "객석 검광기")
+        self.assertEqual(first_context["current_setup"], {"positions": [1, 0]})
+        self.assertEqual(first_context["current_device_topics"][0], "optics_missing_7")
+        self.assertEqual(second_context["previously_shown_topics"], ["optics_missing_7"])
+        self.assertNotIn("optics_missing_7", second_context["current_device_topics"])
+        first_reply = first.split("data-theater-assistant-reply>", 1)[1].split("</span>", 1)[0]
+        second_reply = second.split("data-theater-assistant-reply>", 1)[1].split("</span>", 1)[0]
+        self.assertIn("2행 3열", first_reply)
+        self.assertIn(self.hint_text(0, "optics_pattern"), second)
+        self.assertNotIn("2행 3열", second_reply)
+        self.assertNotIn(self.hint_text(0, "patch_search"), first)
 
     def test_vague_question_points_to_locked_hoist_records_and_water_controls(self):
         self.start()
@@ -315,6 +329,23 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertEqual(sent["play_context"]["current_device_topics"][0], "water_start")
         self.assertIn(self.hint_text(1, "water_start"), response)
 
+    def test_water_hint_uses_validated_gauge_snapshot_for_next_action(self):
+        self.advance_to_water()
+        snapshot = {"water": 38, "allocation": 3, "charge": 0, "running": True}
+        with patch("app.ai.theater_hint._request_json",
+                   side_effect=[provider_reply("water_safe"), provider_reply("water_start")]) as gemini:
+            green = self.post("/theater/ask", stage="1", question="초록불은 무슨 뜻이야?",
+                              draft=json.dumps(snapshot))
+            next_step = self.post("/theater/ask", stage="1", question="이거 어떻게 풀어?",
+                                  draft=json.dumps(snapshot))
+            self.assertEqual(gemini.call_count, 2)
+            sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertIn(self.hint_text(1, "water_safe"), green)
+        self.assertEqual(sent["play_context"]["current_setup"], snapshot)
+        self.assertEqual(sent["play_context"]["control_feedback_topic"], "water_drain_further")
+        self.assertIn("수위는 38%였어요", next_step)
+        self.assertIn("수위를 16% 이하까지 내리세요", next_step)
+
     def test_background_answers_do_not_replace_the_campaign_cookie(self):
         self.advance_to_water()
         with self.client.session_transaction() as session:
@@ -332,12 +363,78 @@ class FixedTheaterTest(unittest.TestCase):
             self.assertEqual(gemini.call_count, 2)
 
         self.assertEqual(answer.status_code, 200)
-        self.assertEqual(answer.get_json(), {"question": question, "answer": self.hint_text(1, "water_safe").unescape()})
+        self.assertEqual(answer.get_json(), {
+            "question": question, "answer": self.hint_text(1, "water_safe").unescape(), "remaining": 4, "limit": 5,
+        })
         self.assertEqual(invalid.status_code, 502)
         self.assertIn("힌트를 고르지 못했어요", invalid.get_json()["error"])
+        self.assertEqual(invalid.get_json()["remaining"], 4)
         self.assertEqual(stale.status_code, 409)
-        for response in (answer, invalid, stale):
+        self.assertEqual(stale.get_json()["remaining"], 4)
+        self.assertTrue(any(cookie.startswith("exit_only_hint_") for cookie in answer.headers.getlist("Set-Cookie")))
+        self.assertFalse(any(cookie.startswith("escape_room_session=")
+                             for cookie in answer.headers.getlist("Set-Cookie")))
+        for response in (invalid, stale):
             self.assertNotIn("Set-Cookie", response.headers)
+
+    def test_hint_limit_counts_only_successful_answers_across_tabs(self):
+        self.start()
+        with self.client.session_transaction() as session:
+            token = session["story_room_token"]
+        endpoint = "/story-room/theater/ask"
+        form = {"token": token, "stage": "0", "question": "필름은 어떻게 움직여?"}
+        headers = {"Accept": "application/json"}
+        other_tab = self.client.application.test_client()
+        other_tab.set_cookie("escape_room_session", self.client.get_cookie("escape_room_session").value)
+        reply = ({"question": form["question"], "answer": "투사면을 확인하세요."}, ("optics_pattern",))
+
+        def generate_answer(*args, **kwargs):
+            duplicate = other_tab.post(endpoint, data=form, headers=headers)
+            self.assertEqual(duplicate.status_code, 409)
+            self.assertEqual(duplicate.get_json()["remaining"], 5)
+            return reply
+
+        with patch("app.routes.story_room.theater_answer", side_effect=generate_answer) as answer:
+            first = self.client.post(endpoint, data=form, headers=headers)
+            self.assertEqual(first.get_json()["remaining"], 4)
+            answer.assert_called_once()
+        with patch("app.routes.story_room.theater_answer", side_effect=StoryGenerationError("응답 없음", 503)):
+            failed = self.client.post(endpoint, data=form, headers=headers)
+            self.assertEqual(failed.status_code, 503)
+            self.assertEqual(failed.get_json()["remaining"], 4)
+        self.action(0, "walk", target="props")
+        with patch("app.routes.story_room.theater_answer", return_value=reply) as answer:
+            for remaining in range(3, -1, -1):
+                response = self.client.post(endpoint, data=form, headers=headers)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.get_json()["remaining"], remaining)
+            exhausted = other_tab.post(endpoint, data=form, headers=headers)
+            self.assertEqual(exhausted.status_code, 429)
+            self.assertEqual(exhausted.get_json()["remaining"], 0)
+            self.assertEqual(answer.call_count, 4)
+
+    def test_hint_watermark_restores_usage_and_restart_creates_new_run(self):
+        self.start()
+        with self.client.session_transaction() as session:
+            token = session["story_room_token"]
+        endpoint = "/story-room/theater/ask"
+        form = {"token": token, "stage": "0", "question": "필름은 어떻게 움직여?"}
+        headers = {"Accept": "application/json"}
+        reply = ({"question": form["question"], "answer": "투사면을 확인하세요."}, ("optics_pattern",))
+        with patch("app.routes.story_room.theater_answer", return_value=reply):
+            first = self.client.post(endpoint, data=form, headers=headers)
+            self.assertEqual(first.get_json()["remaining"], 4)
+            self.hint_db.unlink()
+            refreshed = self.client.get("/story-room/play").get_data(as_text=True)
+            self.assertIn('data-assistant-remaining="4"', refreshed)
+            second = self.client.post(endpoint, data=form, headers=headers)
+            self.assertEqual(second.get_json()["remaining"], 3)
+
+        self.action(0, "restart")
+        new_run = self.post("/start")
+        self.assertIn('data-assistant-remaining="5"', new_run)
+        with self.client.session_transaction() as session:
+            self.assertNotEqual(session["story_room_token"], token)
 
     def test_questions_use_only_current_records_and_preserve_unsent_wiring(self):
         self.start()
@@ -356,7 +453,7 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertIn(self.hint_text(0, "patch_gap"), response)
         self.assertEqual(len(sent["play_context"]["inspected_records"]), 1)
         self.assertEqual({item["id"] for item in sent["eligible_topics"]},
-                         {"patch_search", "patch_exclusion", "patch_gap", "script_edges"})
+                         {"patch_search", "patch_exclusion", "patch_gap", "script_edges", "script_pair"})
         self.assertNotIn("answer", sent["play_context"])
 
         self.collect_records(0, (1, 2))

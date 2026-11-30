@@ -1,4 +1,7 @@
 <details class="theater-assistant" id="theater-assistant" aria-labelledby="theater-assistant-title"
+         data-assistant-remaining="{{ assistant_remaining if assistant_remaining is number else '' }}"
+         data-assistant-limit="{{ assistant_limit }}"
+         {% if assistant_remaining == 0 %}data-exhausted{% endif %}
          {% if assistant_exchange or assistant_error %}open{% endif %}>
   <summary>AI 무대 조수</summary>
   <div class="theater-assistant-body">
@@ -7,6 +10,9 @@
       <button class="solo-control theater-assistant-close" type="button" data-theater-assistant-close
               aria-label="AI 무대 조수 닫기">닫기</button>
     </div>
+    <p class="theater-assistant-usage" id="theater-assistant-usage">
+      남은 힌트 <strong data-theater-assistant-remaining>{{ assistant_remaining if assistant_remaining is number else '—' }} / {{ assistant_limit }}회</strong>
+    </p>
     {% if theater_inspection %}
       {% set examples = {
         'optics': '투사면이랑 검수 카드에서 뭘 비교해야 해?',
@@ -23,16 +29,22 @@
     {% else %}
       {% set example = '지금 방에서 뭘 먼저 조사하면 돼?' %}
     {% endif %}
-    <form class="theater-assistant-form" data-theater-assistant-form method="post" action="{{ url_for('story_room.ask') }}">
+    <form class="theater-assistant-form" data-theater-assistant-form method="post" action="{{ url_for('story_room.ask') }}"
+          aria-describedby="theater-assistant-usage">
       {{ stage_field() }}
       <input type="hidden" name="draft" value="">
       <label class="solo-sr" for="theater-question">질문</label>
       <textarea id="theater-question" name="question" rows="2" minlength="2" maxlength="180" required
-                placeholder="궁금한 점을 적어 주세요" aria-describedby="theater-question-example">{{ assistant_question }}</textarea>
-      <button type="submit" class="theater-assistant-send">질문 보내기 <span aria-hidden="true">↑</span></button>
+                placeholder="궁금한 점을 적어 주세요" aria-describedby="theater-question-example"
+                {% if assistant_remaining == 0 %}readonly{% endif %}>{{ assistant_question }}</textarea>
+      <button type="submit" class="theater-assistant-send" {% if assistant_remaining == 0 %}disabled{% endif %}>질문 보내기 <span aria-hidden="true">↑</span></button>
     </form>
-    <p class="theater-assistant-example" id="theater-question-example">
+    <p class="theater-assistant-example" id="theater-question-example" {% if assistant_remaining == 0 %}hidden{% endif %}>
       <span>예시</span> <q>{{ example }}</q>
+    </p>
+    <p class="theater-assistant-exhausted" data-theater-assistant-exhausted
+       {% if assistant_remaining != 0 %}hidden{% endif %}>
+      이번 탐사의 AI 힌트를 모두 사용했어요. 장치는 계속 조작할 수 있어요.
     </p>
     <div id="theater-assistant-answer"{% if not assistant_exchange %} hidden{% endif %} class="theater-assistant-exchange"
          role="region" tabindex="0" aria-label="AI 무대 조수 답변">

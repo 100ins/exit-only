@@ -1,10 +1,14 @@
 const soloCampaign = document.querySelector("[data-solo-campaign]:not(.solo-campaign-theater)");
 const assistantSessions = new Map();
 let assistantRun;
+let assistantBudget;
 
 function mountCampaignControls(campaign, signal) {
   const run = campaign.dataset.theaterStart;
-  if (run !== assistantRun) assistantSessions.clear();
+  if (run !== assistantRun) {
+    assistantSessions.clear();
+    assistantBudget = null;
+  }
   assistantRun = run;
   keepCampaignFocus(campaign);
   bindCampaignKeypad(campaign);
@@ -120,6 +124,19 @@ function bindCampaignKeypad(campaign) {
   });
 }
 
+function updateAssistantBudget(budget, remaining, limit) {
+  if (!Number.isInteger(limit) || limit < 1) return;
+  if (budget.limit !== limit) {
+    budget.limit = limit;
+    budget.remaining = null;
+  }
+  if (!Number.isInteger(remaining) || remaining < 0 || remaining > limit) return;
+
+  // A scene fetched during the request can arrive after its answer. The count
+  // within one run only falls, so that scene cannot restore a spent hint.
+  budget.remaining = budget.remaining === null ? remaining : Math.min(budget.remaining, remaining);
+}
+
 function bindTheaterAssistant(campaign, signal) {
   const form = campaign.querySelector("[data-theater-assistant-form]");
   if (!form || !window.fetch) return;
@@ -137,6 +154,13 @@ function bindTheaterAssistant(campaign, signal) {
   const toggle = campaign.querySelector("[data-theater-assistant-toggle]");
   const heading = details.querySelector("[data-theater-assistant-heading]");
   const close = details.querySelector("[data-theater-assistant-close]");
+  const buttonCount = toggle.querySelector("[data-theater-assistant-count]");
+  const panelCount = details.querySelector("[data-theater-assistant-remaining]");
+  const exhaustedNotice = details.querySelector("[data-theater-assistant-exhausted]");
+  const example = details.querySelector("#theater-question-example");
+  const budget = assistantBudget ||= {limit: null, remaining: null, pending: false, render: null};
+  updateAssistantBudget(budget, details.dataset.assistantRemaining ? Number(details.dataset.assistantRemaining) : null,
+    Number(details.dataset.assistantLimit));
   const context = JSON.stringify([
     campaign.dataset.soloStage,
     campaign.querySelector("#theater-room-title")?.textContent,
@@ -169,11 +193,20 @@ function bindTheaterAssistant(campaign, signal) {
   }
 
   function render(clearedQuestion) {
-    button.disabled = shared.pending;
+    const exhausted = budget.remaining === 0;
+    const remaining = budget.remaining ?? "—";
+    const limit = budget.limit ?? "—";
+    buttonCount.textContent = remaining + "/" + limit;
+    panelCount.textContent = remaining + " / " + limit + "회";
+    buttonCount.parentElement.toggleAttribute("data-exhausted", exhausted);
+    details.toggleAttribute("data-exhausted", exhausted);
+    exhaustedNotice.hidden = !exhausted;
+    example.hidden = exhausted;
+    input.readOnly = exhausted;
+    button.disabled = budget.pending || exhausted;
     if (shared.pending) {
       answer.hidden = true;
       error.hidden = true;
-      setStatus("pending", "답변 대기 중");
     } else if (shared.result) {
       const {answered, result} = shared.result;
       if (answered) {
@@ -185,28 +218,33 @@ function bindTheaterAssistant(campaign, signal) {
           "AI 답변을 받아오지 못했어요. 질문을 다시 보내 주세요.";
       }
       answer.hidden = !answered;
-      error.hidden = answered;
-      setStatus(answered ? "ready" : "error", answered ? "답변 도착" : "응답 실패");
-    } else if (!answer.hidden || !error.hidden) {
-      setStatus(error.hidden ? "ready" : "error", error.hidden ? "답변 도착" : "응답 실패");
+      error.hidden = answered || (exhausted && result?.remaining === 0);
     }
+
+    if (budget.pending) setStatus("pending", "답변 대기 중");
+    else if (!error.hidden) setStatus("error", "응답 실패");
+    else if (!answer.hidden) setStatus("ready", "답변 도착");
+    else setStatus("", "");
   }
 
   shared.render = render;
+  budget.render = render;
   signal?.addEventListener("abort", () => {
     shared.draft = input.value;
     shared.open = details.open;
     shared.render = null;
+    if (budget.render === render) budget.render = null;
   }, {once: true});
   render();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (shared.pending) return;
+    if (budget.pending || budget.remaining === 0) return;
 
     const controls = inspectionValue || recordingShift;
     if (controls) form.elements.namedItem("draft").value = controls.value;
     const body = new FormData(form);
+    budget.pending = true;
     shared.pending = true;
     answer.scrollTop = 0;
     render();
@@ -227,8 +265,11 @@ function bindTheaterAssistant(campaign, signal) {
 
     const clearedQuestion = answered ? body.get("question") : undefined;
     if (shared.draft === clearedQuestion) shared.draft = "";
+    updateAssistantBudget(budget, result?.remaining, result?.limit);
+    budget.pending = false;
     shared.pending = false;
     shared.result = {answered, result};
     shared.render?.(clearedQuestion);
+    if (budget.render !== shared.render) budget.render?.();
   });
 }
