@@ -59,9 +59,6 @@
   grid-template: "tank distributor" / minmax(10rem, .85fr) minmax(0, 1.5fr);
   align-items: stretch;
 }
-.theater-water .theater-assistant { max-width: none; margin: 0; }
-.theater-water .theater-assistant-exchange { max-block-size: clamp(5rem, 22svh, 9.5rem); }
-
 .theater-water-tank, .theater-water-distributor {
   min-width: 0;
   padding: clamp(.68rem, 2vw, 1rem);

@@ -58,7 +58,7 @@
   {% endif %}
 {% endmacro %}
 
-{% macro theater_controls() %}
+{% macro theater_controls(show_assistant=false) %}
   <div class="theater-demo-controls" aria-label="플레이 설정">
     <button class="solo-control" type="button" data-theater-sound aria-pressed="false" hidden>
       <span data-theater-control-label>소리 켜기</span>
@@ -66,6 +66,15 @@
     <button class="solo-control" type="button" data-theater-fullscreen aria-pressed="false" hidden>
       <span data-theater-control-label>전체 화면</span>
     </button>
+    {% if show_assistant %}
+      <button class="solo-control theater-assistant-toggle" type="button" data-theater-assistant-toggle
+              aria-controls="theater-assistant" aria-expanded="false" hidden>
+        <span class="theater-assistant-icon" aria-hidden="true"></span>
+        <span>AI 무대 조수</span>
+        <span class="theater-assistant-status" data-theater-assistant-status></span>
+      </button>
+      <span class="solo-sr" role="status" data-theater-assistant-live></span>
+    {% endif %}
   </div>
 {% endmacro %}
 
@@ -160,10 +169,14 @@
           </ol>
           {% if fixed_room %}
             {% if state.theater_started_at %}<div class="theater-clock">{{ theater_clock() }}</div>{% endif %}
-            {{ theater_controls() }}
+            {{ theater_controls(assistant_available) }}
           </div>{% endif %}
         </header>
 
+        {% if assistant_available %}
+        <div class="theater-play-layout">
+          {% include "theater_assistant.html" %}
+        {% endif %}
         <div class="solo-grid{% if device.kind in ('exit', 'water') %} solo-grid-exit{% endif %}{% if theater_layout %} theater-exploration-grid{% endif %}">
           {% if theater_layout %}
             {% include "theater_floor.html" %}
@@ -399,6 +412,7 @@
             {% endif %}
           </div>
         </div>
+        {% if assistant_available %}</div>{% endif %}
       </div>
     {% endif %}
   </section>

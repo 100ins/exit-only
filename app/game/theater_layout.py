@@ -39,7 +39,15 @@ def theater_location(state):
 def theater_layout(state):
     current = theater_location(state)
     power_on = state.get("theater_power", False)
-    booth_open = 2 in state["inspected"]
+    inspected = state["inspected"]
+    booth_open = 2 in inspected
+    completed_rooms = {
+        key: "기록 복원 완료" for key, room in ROOMS.items() if room.get("object") in inspected
+    }
+    if power_on:
+        completed_rooms["booth"] = "음향실 전원 복구"
+    if state.get("theater_sound_open"):
+        completed_rooms["sound"] = "녹음 동기화 완료"
     reachable = []
     for room in ROOMS[current]["links"]:
         if room == "booth" and not booth_open:
@@ -50,6 +58,7 @@ def theater_layout(state):
     return {
         "current": current, "room": ROOMS[current], "rooms": ROOMS, "reachable": reachable,
         "booth_open": booth_open, "power_on": power_on, "panel_here": current == "booth" and not power_on,
+        "completed_rooms": completed_rooms,
     }
 
 

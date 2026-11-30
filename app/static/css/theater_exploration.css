@@ -27,13 +27,19 @@
 }
 
 .theater-navigation .solo-notes-heading h2 { font-size: 17px; }
-.theater-notes-list { max-height: clamp(155px, 35svh, 290px); overflow: auto; overscroll-behavior-y: contain; }
 .theater-notes-list:focus-visible { outline-offset: -3px; }
 @media (min-width: 960px) {
   .solo-campaign-theater .solo-grid.theater-exploration-grid {
     grid-template-columns: minmax(0, 1fr) minmax(264px, 28%);
     grid-template-areas: "location navigation" "operations navigation";
     grid-template-rows: auto 1fr;
+  }
+  .theater-notes-list {
+    min-block-size: clamp(10rem, 22svh, 15rem);
+    max-block-size: clamp(18rem, calc(100svh - 17rem), 44rem);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
   }
 }
 
@@ -170,7 +176,7 @@
 .theater-room-action .solo-control-primary:not(:disabled) { box-shadow: 0 4px 20px #08060c7a; }
 
 .theater-floorplan {
-  padding: 14px clamp(11px, 1.5vw, 19px) 16px;
+  padding: 11px clamp(10px, 1.3vw, 16px) 12px;
   border: 1px solid var(--solo-line);
   border-radius: 8px;
   background: var(--theater-panel-grain), #221b26;
@@ -184,10 +190,10 @@
   display: grid;
   grid-template-areas: "props booth sound" "house wing .";
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: minmax(60px, auto);
-  gap: 18px clamp(8px, 1.8vw, 18px);
-  margin-top: 11px;
-  padding: 10px 7px 20px;
+  grid-auto-rows: minmax(51px, auto);
+  gap: 14px clamp(7px, 1.4vw, 14px);
+  margin-top: 8px;
+  padding: 8px 6px 15px;
   border: 1px solid #615062;
   border-radius: 6px;
   background: repeating-linear-gradient(0deg, #87748a12 0 1px, transparent 1px 14px),
@@ -214,10 +220,10 @@
   position: relative;
   display: grid;
   place-content: center;
-  gap: 4px;
+  gap: 3px;
   width: 100%;
   height: 100%;
-  min-height: 58px;
+  min-height: 51px;
   padding: 5px 4px;
   border: 1px solid #bb9678;
   border-radius: 5px;
@@ -227,9 +233,13 @@
   cursor: pointer;
 }
 .theater-map-node button small { font-size: 11px; font-weight: 500; line-height: 1.2; }
+.theater-map-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 4px; }
+.theater-map-completion { color: #b4e1c7; font-weight: 700; white-space: nowrap; }
 .theater-map-node button:disabled { border-color: #524451; background: #231d29; color: #bfb0bb; cursor: default; }
 .theater-map-node button[data-room-locked] { border-style: dashed; color: #d9b7b7; }
+.theater-map-node button[data-room-complete]:not(:disabled) { border-color: #8eae9b; }
 .theater-map-node button[aria-current="location"] { border-color: #edc793; background: #e4c4a0; color: #231922; }
+.theater-map-node button[aria-current="location"] .theater-map-completion { color: #23513b; }
 .theater-map-node button:hover:not(:disabled) { background: #55414a; }
 .theater-map-name { max-width: 12ch; }
 .theater-map-arrow { position: absolute; bottom: 3px; right: 6px; color: #edc5a0; font-size: 11px; }

@@ -17,17 +17,24 @@
       {% set here = key == theater_layout.current %}
       {% set locked = key == 'booth' and not theater_layout.booth_open %}
       {% set reachable = key in theater_layout.reachable and not state.solved %}
+      {% set completed = key in theater_layout.completed_rooms %}
       <form class="theater-map-node theater-map-{{ key }}" method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
         {{ stage_field() }}
         <input type="hidden" name="action" value="walk">
         <input type="hidden" name="target" value="{{ key }}">
-        <button type="submit" {% if here %}aria-current="location"{% endif %} {% if locked %}data-room-locked{% endif %} {% if not reachable %}disabled{% endif %}>
+        <button type="submit"{% if here %} aria-current="location"{% endif %}{% if locked %} data-room-locked{% endif %}{% if completed %} data-room-complete{% endif %}{% if not reachable %} disabled{% endif %}>
           <span class="theater-map-name">{{ place.name }}</span>
-          {% if here %}<small>현재 위치</small>
-          {% elif locked %}<small>발판 잠김</small>
-          {% elif key == 'sound' and not theater_layout.power_on %}<small>전원 차단</small>
-          {% elif reachable %}<span class="theater-map-arrow" aria-hidden="true">↗</span>
+          {% if here or completed or locked or (key == 'sound' and not theater_layout.power_on) %}
+            <small class="theater-map-status">
+              {% if here %}<span>현재 위치</span>{% endif %}
+              {% if completed %}
+                <span class="theater-map-completion"><span aria-hidden="true">✓</span> <span{% if here %} class="solo-sr"{% endif %}>완료</span></span>
+              {% elif locked %}<span>발판 잠김</span>
+              {% elif not here and key == 'sound' and not theater_layout.power_on %}<span>전원 차단</span>
+              {% endif %}
+            </small>
           {% endif %}
+          {% if reachable and (key != 'sound' or theater_layout.power_on) %}<span class="theater-map-arrow" aria-hidden="true">↗</span>{% endif %}
         </button>
       </form>
     {% endfor %}

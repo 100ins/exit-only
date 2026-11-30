@@ -65,7 +65,7 @@ function keepCampaignFocus(campaign) {
     case "ask":
       focusTarget = campaign.querySelector("#theater-assistant-error:not([hidden])") ||
         campaign.querySelector("#theater-assistant-answer:not([hidden])") ||
-        campaign.querySelector("#theater-assistant summary");
+        campaign.querySelector("[data-theater-assistant-toggle]:not([hidden]), #theater-assistant summary");
       break;
     case "walk":
       focusTarget = campaign.querySelector("#theater-room-title");
@@ -126,6 +126,7 @@ function bindTheaterAssistant(campaign, signal) {
   const button = form.querySelector('button[type="submit"]');
   const input = form.elements.namedItem("question");
   const status = campaign.querySelector("[data-theater-assistant-status]");
+  const live = campaign.querySelector("[data-theater-assistant-live]");
   const answer = campaign.querySelector("#theater-assistant-answer");
   const question = answer.querySelector("[data-theater-assistant-question]");
   const reply = answer.querySelector("[data-theater-assistant-reply]");
@@ -133,6 +134,9 @@ function bindTheaterAssistant(campaign, signal) {
   const inspectionValue = campaign.querySelector('[data-inspection-form] [name="value"]');
   const recordingShift = campaign.querySelector("[data-recording-shift]");
   const details = form.closest("details");
+  const toggle = campaign.querySelector("[data-theater-assistant-toggle]");
+  const heading = details.querySelector("[data-theater-assistant-heading]");
+  const close = details.querySelector("[data-theater-assistant-close]");
   const context = JSON.stringify([
     campaign.dataset.soloStage,
     campaign.querySelector("#theater-room-title")?.textContent,
@@ -142,15 +146,34 @@ function bindTheaterAssistant(campaign, signal) {
   const shared = assistantSessions.get(context) || {pending: false, result: null, draft: input.value, open: details.open};
   assistantSessions.set(context, shared);
   input.value = shared.draft;
-  details.open = shared.open;
+
+  function setOpen(open, focus = false) {
+    details.open = open;
+    details.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (focus) (open ? heading.querySelector("h2") : toggle).focus({preventScroll: true});
+  }
+
+  details.querySelector("summary").hidden = true;
+  heading.hidden = false;
+  toggle.hidden = false;
+  setOpen(shared.open);
+  toggle.addEventListener("click", () => setOpen(!details.open, true));
+  close.addEventListener("click", () => setOpen(false, true));
+
+  function setStatus(state, text) {
+    if (status.dataset.state === state) return;
+    status.dataset.state = state;
+    status.textContent = text;
+    live.textContent = text;
+  }
 
   function render(clearedQuestion) {
     button.disabled = shared.pending;
     if (shared.pending) {
       answer.hidden = true;
       error.hidden = true;
-      status.dataset.state = "pending";
-      status.textContent = "답변 대기 중";
+      setStatus("pending", "답변 대기 중");
     } else if (shared.result) {
       const {answered, result} = shared.result;
       if (answered) {
@@ -163,8 +186,9 @@ function bindTheaterAssistant(campaign, signal) {
       }
       answer.hidden = !answered;
       error.hidden = answered;
-      status.dataset.state = answered ? "ready" : "error";
-      status.textContent = answered ? "답변 도착" : "응답 실패";
+      setStatus(answered ? "ready" : "error", answered ? "답변 도착" : "응답 실패");
+    } else if (!answer.hidden || !error.hidden) {
+      setStatus(error.hidden ? "ready" : "error", error.hidden ? "답변 도착" : "응답 실패");
     }
   }
 
@@ -190,8 +214,8 @@ function bindTheaterAssistant(campaign, signal) {
     let result;
     let answered = false;
     try {
-      const response = await fetch(form.action, {
-        method: form.method,
+      const response = await fetch(form.getAttribute("action"), {
+        method: "POST",
         headers: {Accept: "application/json"},
         body,
       });

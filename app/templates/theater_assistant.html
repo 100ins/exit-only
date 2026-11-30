@@ -1,11 +1,12 @@
-<details class="theater-assistant" id="theater-assistant" {% if assistant_exchange or assistant_error %}open{% endif %}>
-  <summary>
-    <span class="theater-assistant-icon" aria-hidden="true"></span>
-    <span>AI 무대 조수</span>
-    <span class="theater-assistant-status" role="status" data-theater-assistant-status></span>
-    <span class="theater-assistant-chevron" aria-hidden="true"></span>
-  </summary>
+<details class="theater-assistant" id="theater-assistant" aria-labelledby="theater-assistant-title"
+         {% if assistant_exchange or assistant_error %}open{% endif %}>
+  <summary>AI 무대 조수</summary>
   <div class="theater-assistant-body">
+    <div class="theater-assistant-heading" data-theater-assistant-heading hidden>
+      <h2 id="theater-assistant-title" tabindex="-1">AI 무대 조수</h2>
+      <button class="solo-control theater-assistant-close" type="button" data-theater-assistant-close
+              aria-label="AI 무대 조수 닫기">닫기</button>
+    </div>
     {% if theater_inspection %}
       {% set examples = {
         'optics': '투사면이랑 검수 카드에서 뭘 비교해야 해?',

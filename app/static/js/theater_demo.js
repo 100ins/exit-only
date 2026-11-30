@@ -12,8 +12,15 @@
   let optedIn = readPreference("sound") === "on";
   let audio;
   let master;
+  let rainBuffer;
   let ambience;
   let ambienceStage;
+
+  const roomAudio = {
+    "0": {rain: 1060, amount: 0.032, hum: 46, harmonic: 0.007, accent: [167, 70], accentGain: 0.014},
+    "1": {rain: 540, amount: 0.023, hum: 60, harmonic: 0.014, accent: [276, 172], accentGain: 0.011},
+    "2": {rain: 1520, amount: 0.049, hum: 36, harmonic: 0.006, accent: [79, 33], accentGain: 0.020},
+  };
 
   function readPreference(name) {
     try {
@@ -162,39 +169,87 @@
   }
 
   function playAmbience(audio, master, stage) {
-    const roomTone = audio.createGain();
-    roomTone.connect(master);
+    const room = roomAudio[stage] || roomAudio["0"];
+    const bus = audio.createGain();
+    bus.gain.setValueAtTime(0, audio.currentTime);
+    bus.gain.linearRampToValueAtTime(1, audio.currentTime + 0.6);
+    bus.connect(master);
 
-    if (stage === "1") {
-      const hum = audio.createOscillator();
-      hum.type = "triangle";
-      hum.frequency.value = 60;
-      roomTone.gain.value = 0.045;
-      hum.connect(roomTone);
-      hum.addEventListener("ended", () => roomTone.disconnect(), {once: true});
-      hum.start();
-      return hum;
+    if (!rainBuffer) {
+      rainBuffer = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+      const samples = rainBuffer.getChannelData(0);
+      for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
     }
-
-    const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * 3), audio.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
     const rain = audio.createBufferSource();
-    const filter = audio.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = stage === "2" ? 1400 : 1900;
-    filter.Q.value = 0.6;
-    roomTone.gain.value = stage === "2" ? 0.075 : 0.051;
-    rain.buffer = noise;
+    rain.buffer = rainBuffer;
     rain.loop = true;
-    rain.connect(filter);
-    filter.connect(roomTone);
-    rain.addEventListener("ended", () => {
-      filter.disconnect();
-      roomTone.disconnect();
-    }, {once: true});
-    rain.start();
-    return rain;
+
+    const rainFilter = audio.createBiquadFilter();
+    rainFilter.type = "bandpass";
+    rainFilter.frequency.value = room.rain;
+    rainFilter.Q.value = 0.55;
+    const rainLevel = audio.createGain();
+    rainLevel.gain.value = room.amount;
+    rain.connect(rainFilter).connect(rainLevel).connect(bus);
+    rain.start(0, Math.random() * rainBuffer.duration);
+
+    const hum = audio.createOscillator();
+    hum.type = "triangle";
+    hum.frequency.value = room.hum;
+    const humLevel = audio.createGain();
+    humLevel.gain.value = room.harmonic;
+    hum.connect(humLevel).connect(bus);
+    hum.start();
+
+    const drift = audio.createOscillator();
+    drift.frequency.value = stage === "2" ? 0.21 : 0.13;
+    const driftDepth = audio.createGain();
+    driftDepth.gain.value = room.amount * 0.25;
+    drift.connect(driftDepth).connect(rainLevel.gain);
+    drift.start();
+
+    let accentTimer;
+    let stopAccent;
+    function scheduleAccent() {
+      accentTimer = window.setTimeout(() => {
+        const accent = audio.createOscillator();
+        const envelope = audio.createGain();
+        const now = audio.currentTime;
+        const duration = stage === "1" ? 0.5 : 1.9;
+        accent.type = stage === "0" ? "triangle" : "sine";
+        accent.frequency.setValueAtTime(room.accent[0], now);
+        accent.frequency.exponentialRampToValueAtTime(room.accent[1], now + duration);
+        envelope.gain.setValueAtTime(0.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(room.accentGain, now + duration * 0.2);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        accent.connect(envelope).connect(bus);
+        accent.addEventListener("ended", () => {
+          accent.disconnect();
+          envelope.disconnect();
+          stopAccent = null;
+        }, {once: true});
+        accent.start(now);
+        accent.stop(now + duration);
+        stopAccent = () => {
+          accent.stop();
+          envelope.disconnect();
+        };
+        scheduleAccent();
+      }, 6500 + Math.random() * 8000);
+    }
+    scheduleAccent();
+
+    return () => {
+      window.clearTimeout(accentTimer);
+      stopAccent?.();
+      for (const source of [rain, hum, drift]) source.stop();
+      for (const node of [rain, rainFilter, rainLevel, hum, humLevel, drift, driftDepth, bus]) node.disconnect();
+    };
+  }
+
+  function stopAmbience() {
+    ambience?.();
+    ambience = null;
   }
 
   function playCue(audio, master, notes) {
@@ -218,7 +273,10 @@
   function mountSound(signal) {
     const button = campaign.querySelector("[data-theater-sound]");
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!button || !Audio) return;
+    if (!button || !Audio) {
+      stopAmbience();
+      return;
+    }
 
     button.hidden = false;
     const stage = campaign.dataset.soloStage || "0";
@@ -233,10 +291,7 @@
       const active = optedIn && audio?.state === "running";
       labelButton(button, active ? "소리 끄기" : optedIn ? "소리 다시 켜기" : "소리 켜기", active);
 
-      if (ambience && (escaped || stage !== ambienceStage)) {
-        ambience.stop();
-        ambience = null;
-      }
+      if (!active || escaped || stage !== ambienceStage) stopAmbience();
       if (!active) return;
       if (!escaped && !ambience) {
         ambience = playAmbience(audio, master, stage);
@@ -279,16 +334,19 @@
         resume();
         update();
       }
-    });
+    }, {signal});
 
     function resumeAfterGesture(event) {
       if (optedIn && audio?.state !== "running" && !button.contains(event.target)) resume();
     }
 
-    campaign.addEventListener("pointerdown", resumeAfterGesture);
-    campaign.addEventListener("keydown", resumeAfterGesture);
+    campaign.addEventListener("pointerdown", resumeAfterGesture, {signal});
+    campaign.addEventListener("keydown", resumeAfterGesture, {signal});
     audio?.addEventListener("statechange", update, {signal});
-    window.addEventListener("pagehide", () => audio?.suspend().catch(() => {}), {signal});
+    window.addEventListener("pagehide", () => {
+      stopAmbience();
+      audio?.suspend().catch(() => {});
+    }, {signal});
     window.addEventListener("pageshow", event => { if (event.persisted) resume(); }, {signal});
     update();
     resume();

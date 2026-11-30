@@ -34,11 +34,6 @@
 
 .solo-campaign-theater .theater-inspection[data-inspection-kind="optics"] { max-width: 33rem; }
 
-.theater-floor > .theater-assistant {
-  max-width: none;
-  margin: 10px;
-}
-
 .theater-inspection :focus-visible { outline: 2px solid var(--inspection-accent); outline-offset: 3px; }
 
 .inspection-header {
