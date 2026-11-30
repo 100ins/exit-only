@@ -17,7 +17,9 @@
 .solo-campaign-theater {
   --theater-gutter: clamp(12px, 1.55vw, 30px);
   --theater-gap: clamp(12px, 1.3vw, 24px);
-  --solo-bright: #e4c9a2;
+  --theater-copy: #e3d9dc;
+  --theater-control-edge: #947f7d;
+  --solo-bright: #f0d2a6;
   --solo-surface: #201c24;
   --solo-line: var(--theater-edge);
   --solo-muted: var(--theater-copy);
@@ -50,13 +52,15 @@
 
 .solo-campaign-theater .solo-control { border-radius: 6px; }
 
-.solo-campaign-theater .solo-control:not(.solo-control-primary, [aria-pressed="true"]) {
-  background: #241f27;
+.solo-campaign-theater .solo-control:not(.solo-control-primary, [aria-pressed="true"], :disabled) {
+  border-color: var(--theater-control-edge);
+  background: #332a34;
   color: var(--theater-ink);
 }
 
 .solo-campaign-theater .solo-control:not(.solo-control-primary):hover:not(:disabled) {
-  background-color: #352936;
+  border-color: var(--solo-bright);
+  background-color: #4b3947;
 }
 
 .solo-campaign-theater .solo-control-primary:not(:disabled) {
@@ -66,7 +70,7 @@
 }
 
 .solo-campaign-theater .solo-control-primary:hover:not(:disabled) { background-color: #edcf94; }
-.solo-campaign-theater .solo-control:disabled { background: #201c24; border-color: #50434c; color: #a89da3; }
+.solo-campaign-theater .solo-control:disabled { background: #201c24; border-color: #524854; color: #a89da3; }
 
 .solo-campaign-theater .solo-shell,
 .solo-campaign-theater .solo-hero-inner {
@@ -213,7 +217,7 @@
   gap: 10px;
   padding: 12px 16px;
   border-radius: 7px 7px 0 0;
-  background: var(--solo-surface);
+  background: #2b232d;
 }
 
 .solo-campaign-theater .solo-note { padding: 13px 16px; }
@@ -221,9 +225,9 @@
 .solo-campaign-theater .solo-evidence { margin-top: 8px; }
 .solo-campaign-theater .solo-evidence li {
   font-size: 14px;
-  border-inline-start-color: #b79374;
-  background: var(--theater-grain), linear-gradient(110deg, #362a33, #221c25);
-  color: #eee0ce;
+  border-inline-start-color: #d1a77f;
+  background: #382c36;
+  color: #fff0dc;
 }
 
 .solo-campaign-theater .story-instrument {
@@ -244,10 +248,12 @@
 }
 
 .solo-campaign-theater .theater-assistant {
-  background: linear-gradient(135deg, #302632, #211d27 70%);
+  --assistant-line: var(--theater-control-edge);
+  background: linear-gradient(135deg, #322934, #211d27 70%);
   box-shadow: 0 5px 15px #0d0a113b;
 }
 
+.solo-campaign-theater .theater-assistant-form { border-color: var(--theater-control-edge); }
 .solo-campaign-theater .theater-assistant summary:hover { color: var(--solo-bright); }
 
 .solo-campaign-theater .solo-grid-exit:has(.theater-equipment) {
@@ -310,6 +316,24 @@
 .theater-presentation .solo-campaign-theater { min-height: 100svh; }
 .theater-presentation .solo-campaign-theater .solo-shell { padding-top: 12px; }
 .theater-presentation .solo-campaign-theater .solo-hero { min-height: 100svh; }
+
+@media (min-width: 960px) {
+  .theater-presentation .solo-campaign-theater {
+    --theater-gutter: clamp(14px, 1.2vw, 23px);
+    --theater-gap: clamp(12px, 1vw, 18px);
+  }
+
+  .theater-presentation .solo-campaign-theater .solo-shell { padding-block: 10px 18px; }
+  .theater-presentation .solo-campaign-theater .solo-heading { gap: 7px 18px; padding-bottom: 12px; }
+  .theater-presentation .solo-campaign-theater .solo-heading h1 { font-size: clamp(28px, 2.75vw, 44px); }
+  .theater-presentation .theater-heading-meta { gap: 7px 12px; }
+}
+
+@media (min-width: 1180px) {
+  .theater-presentation .theater-play-layout:has(> .theater-assistant[open]:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(256px, 21vw, 326px);
+  }
+}
 
 @media (min-width: 821px) {
   .solo-campaign-theater .solo-grid:not(.solo-grid-exit) {

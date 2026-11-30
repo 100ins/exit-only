@@ -68,10 +68,22 @@
   box-shadow: inset 0 1px #ffffff10, 0 .28rem .45rem #0003;
 }
 
+.solo-campaign-theater .theater-water.theater-equipment {
+  --water-ink: #fff4e7;
+  --water-muted: #e6d6c9;
+  --water-cyan: #acf5eb;
+  --water-amber: #ffd492;
+  --water-edge: #988777;
+  --water-slider-edge: var(--water-edge);
+  --water-slider-rail: #29383a;
+  --water-slider-marks: #7c9a918a;
+  --water-slider-knob: #9bbbac;
+}
+
 .solo-campaign-theater .theater-equipment .theater-water-instruments {
   gap: 0;
-  border-block: 1px solid #7a696268;
-  background: linear-gradient(180deg, #100d124d, transparent 55%, #100d124d);
+  border-block: 1px solid var(--water-edge);
+  background: linear-gradient(160deg, #2e2831de, #18191fd6);
 }
 
 .solo-campaign-theater .theater-equipment :is(.theater-water-tank, .theater-water-distributor) {
@@ -82,10 +94,12 @@
 }
 
 .solo-campaign-theater .theater-equipment .theater-water-distributor {
-  border-inline-start: 1px solid #7a696268;
+  border-inline-start: 1px solid var(--water-edge);
 }
 
 .theater-equipment .theater-water-safety { padding-inline: 0; border: 0; }
+.solo-campaign-theater .theater-water .theater-water-safety { color: var(--water-amber); }
+.solo-campaign-theater .theater-water[data-water-safe="true"] .theater-water-safety { color: #bbf3cd; }
 
 .theater-water-tank { grid-area: tank; display: grid; grid-template-rows: auto 1fr auto; gap: .68rem; }
 .theater-water-reading h3 { color: var(--water-ink); font-size: .9rem; }
@@ -103,6 +117,11 @@
   box-shadow: inset 0 0 1.1rem #0008;
 }
 
+.solo-campaign-theater .theater-water-gauge {
+  border-color: #90b1ad;
+  background: repeating-linear-gradient(to top, transparent 0 calc(20% - 1px), #7d969774 calc(20% - 1px) 20%), #17232b;
+}
+
 .theater-water-fill {
   position: absolute;
   inset: auto 0 0;
@@ -111,6 +130,11 @@
   background: repeating-linear-gradient(154deg, #8de5da10 0 2px, transparent 2px 15px), linear-gradient(#518e96bd, #184951ed);
   box-shadow: 0 0 .65rem #65d5df61, inset 0 .3rem 1rem #94fff020;
   transition: height .21s linear;
+}
+
+.solo-campaign-theater .theater-water-fill {
+  border-top-color: var(--water-cyan);
+  background: repeating-linear-gradient(154deg, #b8f2e51f 0 2px, transparent 2px 15px), linear-gradient(#679c9cdb, #29516c);
 }
 
 .theater-water-mark {
@@ -129,6 +153,12 @@
   color: #ffe1a3;
   font-size: .68rem;
   white-space: nowrap;
+}
+
+.solo-campaign-theater .theater-water-mark span {
+  color: #fff0cf;
+  background: #29201b;
+  box-shadow: 0 0 0 1px #d5ab77;
 }
 
 .theater-water-distributor { grid-area: distributor; display: grid; gap: .66rem; }
@@ -151,6 +181,12 @@
 .theater-water-branch small { color: var(--water-muted); }
 .theater-water-branch[data-power-on="true"] { border-inline-start-color: var(--water-cyan); background: #193437; }
 .theater-water-branch[data-power-on="true"] strong { color: var(--water-cyan); }
+.solo-campaign-theater .theater-water-branch { border-color: #887c7b; background: #2c2a34; }
+.solo-campaign-theater .theater-water-branch[data-power-on="true"] {
+  border-inline-start-color: var(--water-cyan);
+  background: #244443;
+}
+
 .theater-water-slider-label { font-size: .8rem; font-weight: 700; }
 
 .theater-water-slider {
@@ -173,16 +209,18 @@
 
 .theater-equipment .theater-water-slider::-webkit-slider-runnable-track {
   height: 12px;
-  border: 1px solid #687472;
+  border: 1px solid var(--water-slider-edge, #687472);
   border-radius: 2px;
-  background: repeating-linear-gradient(90deg, #668d8170 0 1px, transparent 1px 11px), #152325;
+  background: repeating-linear-gradient(90deg, var(--water-slider-marks, #668d8170) 0 1px, transparent 1px 11px),
+    var(--water-slider-rail, #152325);
 }
 
 .theater-equipment .theater-water-slider::-moz-range-track {
   height: 12px;
-  border: 1px solid #687472;
+  border: 1px solid var(--water-slider-edge, #687472);
   border-radius: 2px;
-  background: repeating-linear-gradient(90deg, #668d8170 0 1px, transparent 1px 11px), #152325;
+  background: repeating-linear-gradient(90deg, var(--water-slider-marks, #668d8170) 0 1px, transparent 1px 11px),
+    var(--water-slider-rail, #152325);
 }
 
 .theater-equipment .theater-water-slider::-webkit-slider-thumb {
@@ -192,7 +230,7 @@
   border: 1px solid #b2c5b7;
   border-radius: 3px;
   appearance: none;
-  background: repeating-linear-gradient(90deg, #48665c 0 3px, #799589 3px 6px);
+  background: repeating-linear-gradient(90deg, #48665c 0 3px, var(--water-slider-knob, #799589) 3px 6px);
   box-shadow: 0 2px 5px #090b0cee;
 }
 
@@ -201,7 +239,7 @@
   height: 22px;
   border: 1px solid #b2c5b7;
   border-radius: 3px;
-  background: repeating-linear-gradient(90deg, #48665c 0 3px, #799589 3px 6px);
+  background: repeating-linear-gradient(90deg, #48665c 0 3px, var(--water-slider-knob, #799589) 3px 6px);
   box-shadow: 0 2px 5px #090b0cee;
 }
 
@@ -232,6 +270,11 @@
 .theater-water-pin-status progress::-moz-progress-bar { background: #edc67e; }
 .theater-water[data-water-latched="true"] progress::-webkit-progress-value { background: #91edbe; }
 .theater-water[data-water-latched="true"] progress::-moz-progress-bar { background: #91edbe; }
+.solo-campaign-theater .theater-water-pin-status progress::-webkit-progress-bar { background: #45565a; }
+.solo-campaign-theater .theater-water-pin-status progress::-webkit-progress-value { background: var(--water-amber); }
+.solo-campaign-theater .theater-water-pin-status progress::-moz-progress-bar { background: var(--water-amber); }
+.solo-campaign-theater .theater-water[data-water-latched="true"] progress::-webkit-progress-value { background: #bbf3cd; }
+.solo-campaign-theater .theater-water[data-water-latched="true"] progress::-moz-progress-bar { background: #bbf3cd; }
 
 .theater-water .theater-water-status {
   min-height: 2.65rem;
@@ -251,6 +294,12 @@
 .theater-water-actions form { margin-inline-start: auto; }
 .theater-water-actions .solo-control { min-height: 44px; }
 .theater-water-actions .solo-control:disabled { opacity: .54; cursor: default; }
+.solo-campaign-theater .theater-water-actions .solo-control:disabled {
+  opacity: 1;
+  border-color: #786d6b;
+  background: #342e37;
+  color: #cdbeb7;
+}
 
 [data-theater-water-active] .theater-art--electrical::after {
   content: "";
@@ -278,7 +327,7 @@
   .theater-water-actions form { margin-inline-start: 0; }
   .solo-campaign-theater .theater-equipment .theater-water-distributor {
     border-inline-start: 0;
-    border-top: 1px solid #7a696268;
+    border-top: 1px solid var(--water-edge);
   }
 }
 

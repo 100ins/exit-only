@@ -470,6 +470,74 @@ button.story-circuit-cell:hover { border-color: #92aeb2; }
   box-shadow: 0 2px 5px #000b;
 }
 
+.theater-equipment[data-solo-panel="latch"] {
+  --shutter-metal: #dcb483;
+  --shutter-open: #b8ecd0;
+  --shutter-rail: #29232d;
+  --shutter-edge: #a2948b;
+  --shutter-grip: repeating-linear-gradient(90deg, #725b48 0 3px, #c29f77 3px 6px);
+}
+
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input {
+  --shutter-travel: linear-gradient(to right, var(--shutter-metal) calc(var(--travel) * 100%), var(--shutter-rail) 0);
+}
+
+.theater-equipment[data-solo-panel="latch"] .story-latch-linkage {
+  border-color: var(--shutter-edge);
+  background: repeating-linear-gradient(0deg, #baa58d2a 0 1px, transparent 1px 8px), #27212a;
+}
+
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls label > span { color: #fff0dc; }
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls output { color: var(--shutter-metal); }
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls label:has(input:disabled) > span,
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls label:has(input:disabled) output { color: #cdbeba; }
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls label:has(input[aria-valuetext^="100%"]) output {
+  color: var(--shutter-open);
+}
+
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input:disabled { opacity: .72; }
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input::-webkit-slider-runnable-track {
+  border-color: var(--shutter-edge);
+  background: var(--shutter-travel);
+}
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input::-moz-range-track {
+  border-color: var(--shutter-edge);
+  background: var(--shutter-travel);
+}
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input::-webkit-slider-thumb {
+  border-color: #e1c6a5;
+  background: var(--shutter-grip);
+}
+.theater-equipment[data-solo-panel="latch"] .story-latch-controls input::-moz-range-thumb {
+  border-color: #e1c6a5;
+  background: var(--shutter-grip);
+}
+
+.theater-equipment[data-solo-panel="latch"] [data-shutter-winch]:not(:disabled) {
+  color: #ffe5be;
+  border-color: var(--shutter-metal);
+  background: #463629;
+}
+.theater-equipment[data-solo-panel="latch"] .story-winch progress {
+  accent-color: var(--shutter-open);
+  appearance: none;
+  background: #514852;
+  border-radius: 2px;
+}
+.theater-equipment[data-solo-panel="latch"] .story-winch progress::-webkit-progress-bar {
+  background: #514852;
+  border-radius: 2px;
+}
+.theater-equipment[data-solo-panel="latch"] .story-winch progress::-webkit-progress-value {
+  background: var(--shutter-open);
+  border-radius: 2px;
+}
+.theater-equipment[data-solo-panel="latch"] .story-winch progress::-moz-progress-bar {
+  background: var(--shutter-open);
+  border-radius: 2px;
+}
+.theater-equipment[data-solo-panel="latch"] .story-instrument-status { color: #f7e7d7; }
+
 @media (max-width: 480px) {
   .story-instrument-actions { align-items: stretch; flex-direction: column; }
   .story-instrument-controls { justify-content: flex-end; }

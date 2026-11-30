@@ -1,8 +1,8 @@
 .theater-room[data-room-inspection] {
   --inspection-pool: #cd875a3a;
   align-items: stretch;
-  justify-content: space-between;
-  gap: clamp(22px, 3.6vw, 46px);
+  justify-content: start;
+  gap: clamp(18px, 2.2vw, 25px);
 }
 
 .theater-room-props[data-room-inspection] { --inspection-pool: #dfab6860; }
@@ -11,7 +11,7 @@
 .theater-room[data-room-inspection]::after {
   background:
     radial-gradient(ellipse at 50% 62%, var(--inspection-pool), transparent 62%),
-    linear-gradient(0deg, #100c13 0%, #1b131b91 25%, #17111b12 65%, #100c1380 100%);
+    linear-gradient(0deg, #100c13 0%, #1b131bb8 25%, #17111b19 60%, #100c13b3 100%);
 }
 
 .theater-room[data-room-inspection] .theater-room-copy {
@@ -27,6 +27,7 @@
   align-self: center;
   width: min(100%, 38rem);
   min-width: 0;
+  margin-block: auto;
   color: #f4eadb;
   color-scheme: dark;
   background: none;
@@ -37,16 +38,16 @@
 .theater-inspection :focus-visible { outline: 2px solid var(--inspection-accent); outline-offset: 3px; }
 
 .inspection-header {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   text-align: center;
   text-shadow: 0 2px 8px #100a12, 0 1px 2px #100a12;
 }
 .inspection-header h3 { margin: 0; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.2; }
-.inspection-header p { max-width: 56ch; margin: 5px auto 0; color: #f1e5d8; font-size: .88rem; line-height: 1.5; }
+.inspection-header p { max-width: 56ch; margin: 5px auto 0; color: #fff0df; font-size: .88rem; line-height: 1.5; }
 
 .inspection-optics-unit {
   padding: clamp(12px, 2.15vw, 19px);
-  border: 1px solid #746255;
+  border: 1px solid #a58b72;
   border-block-end: 5px solid #17161b;
   border-radius: 7px 7px 4px 4px;
   background:
@@ -59,15 +60,15 @@
 
 .theater-inspection .theater-lightbox {
   align-items: end;
-  max-width: 20rem;
-  margin: 0 auto 14px;
+  max-width: 18rem;
+  margin: 0 auto 12px;
 }
 
 .theater-inspection .theater-lightbox figure { padding: 7px; border: 1px solid transparent; }
 .theater-inspection .theater-lightbox .theater-light-grid { padding: 5px; }
 .inspection-projection-face figcaption { color: #ffe1ae; }
 .inspection-projection-face .theater-light-output {
-  border-color: #a47a51;
+  border-color: #c29865;
   background: radial-gradient(ellipse at center, #5c3d38, #1f1b22 88%);
   box-shadow: inset 0 0 10px #140c17, 0 0 18px #df9b5538;
   cursor: ew-resize;
@@ -97,7 +98,7 @@
   align-items: center;
   gap: 10px 16px;
   min-height: 42px;
-  margin-top: 15px;
+  margin-top: 12px;
 }
 
 .inspection-status { color: #f0e4d9; font-size: .88rem; }

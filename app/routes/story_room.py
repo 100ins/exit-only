@@ -14,11 +14,11 @@ from itsdangerous import BadSignature, URLSafeSerializer
 
 from ..ai.image_story_room import generate_background, generate_image_story
 from ..ai.story_room import StoryGenerationError, generate_story_room
-from ..ai.theater_hint import choose_hint_topics
+from ..ai.theater_hint import write_theater_hint
 from ..game.fixed_theater import (FIXED_REFERENCE, fixed_theater, inspection_feedback, patch_feedback,
                                   sound_feedback, water_feedback, water_hint_controls)
 from ..game.solo_campaign import compile_story_room
-from ..game.story_mechanics import mechanism_for, operate_mechanism, trace_circuit
+from ..game.story_mechanics import mechanism_for, operate_mechanism
 from ..game.theater_hint_quota import HINT_LIMIT, TheaterHintQuota
 from ..game.theater_inspection import (inspection_for, inspection_position, read_inspection_position,
                                       visible_inspection_index)
@@ -36,17 +36,9 @@ IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp")
 MECHANISM_ACTIONS = {"story_patch", "story_route", "story_water", "story_latch"}
 CAMPAIGN_ACTIONS = {"inspect", "open", "hint", "next"}
 ASSISTANT_ERROR = "theater-assistant-error"
-ASSISTANT_EXHAUSTED = "이번 탐사에서 받을 수 있는 힌트 5개를 모두 사용했어요."
+ASSISTANT_EXHAUSTED = f"이번 탐사에서 받을 수 있는 힌트 {HINT_LIMIT}개를 모두 사용했어요."
 HINT_COOKIE_PATH = "/story-room"
 QUESTION_LIMIT = 180
-GENERAL_HELP_QUESTIONS = frozenset({
-    "어떻게풀어", "어떻게풀어요", "어떻게풀지", "어떻게풀어야돼", "어떻게풀어야해",
-    "어떻게풀어야돼요", "어떻게푸는거야", "어떻게푸나요", "어떻게해", "어떻게해야돼",
-    "어떻게조작해", "어디부터봐", "뭐부터해", "뭐부터해야해", "힌트", "힌트줘", "힌트좀줘",
-    "힌트주세요", "힌트좀주세요", "도와줘", "모르겠어", "다른힌트", "다른힌트줘", "다른힌트좀줘",
-    "좀더자세히", "더자세히", "더구체적으로", "다음은", "그다음은", "힌트한단계더", "힌트더줘", "힌트좀더줘",
-    "왜안돼", "왜안돼요",
-})
 INSPECTION_ACTIONS = {"inspect", "recover_evidence", "close_inspection"}
 INSPECTION_ERROR = "theater-inspection-error"
 
@@ -347,25 +339,18 @@ def assistant_context(scene, state, mechanism):
     location = theater_location(state) if state["stage"] == 0 else None
     panel_open = mechanism["kind"] == "water" or (
         location == "booth" and not state.get("theater_power") and state["panel"]
+        and len(state["inspected"]) == len(scene["objects"])
     )
-    options = mechanism.get("options", ())
-    public_setup = state.get("assistant_draft", state.get("mechanism_attempt")) if panel_open else None
-    setup_summary = None
-    if public_setup is not None and mechanism["kind"] == "patch":
-        setup_summary = {"connected_cables": [options[index] if index is not None else None for index in public_setup]}
-    elif public_setup is not None and mechanism["kind"] == "circuit":
-        powered = trace_circuit(mechanism, public_setup)
-        setup_summary = {"powered_outputs": [options[index] for index in sorted(powered)]}
     context = {
         "scene": scene["title"], "goal": scene["goal"],
         "known_objects": [item["label"] for item in scene["objects"]],
         "inspected_records": [
-            {key: scene["objects"][index][key] for key in ("label", "observation", "rows")}
+            {"index": index, "label": scene["objects"][index]["label"]}
             for index in state["inspected"]
         ],
         "panel_open": panel_open,
         "submitted_wrong_attempt": panel_open and "mechanism_attempt" in state,
-        "current_setup": setup_summary,
+        "current_setup": None,
     }
     if mechanism["kind"] == "water":
         context.update(location=scene["title"], active_device=scene["puzzle"]["device"],
@@ -380,6 +365,13 @@ def assistant_context(scene, state, mechanism):
             context.update(active_device="두 녹음의 동기화 장치", current_setup=state.get("assistant_controls"))
         elif location == "booth" and not state.get("theater_power"):
             context["active_device"] = scene["puzzle"]["device"]
+            context["wiring_options"] = mechanism["options"]
+            if panel_open:
+                shown_draft = state.get("assistant_draft", state.get("mechanism_attempt"))
+                draft = shown_draft if shown_draft is not None else [None] * mechanism["socket_count"]
+                context["current_setup"] = {"connected_cables": [
+                    mechanism["options"][index] if index is not None else None for index in draft
+                ]}
     return context
 
 
@@ -418,28 +410,6 @@ def inspect_theater_object(state, action, target, value):
     return ""
 
 
-def asks_for_general_help(question):
-    compact = re.sub(r"[\s?!.,…]+", "", question)
-    compact = re.sub(r"^(?:이거(?:를)?|이걸|이건|이게|이것을?|여기서|이장치를?|이퍼즐을?)", "", compact)
-    compact = re.sub(r"^어(?:케|캐)", "어떻게", compact)
-    return compact in GENERAL_HELP_QUESTIONS
-
-
-def current_device_topics(state, mechanism, topics):
-    if mechanism["kind"] == "water":
-        return [topic_id for topic_id in ("water_start", "water_headroom", "water_pump", "water_pin", "water_interruption")
-                if topic_id in topics]
-    active = visible_inspection_index(state)
-    if active is not None:
-        if "weight_access" in topics:
-            return ["weight_access"]
-        return [topic_id for topic_id, topic in topics.items() if topic.get("inspection") == active]
-    location = theater_location(state)
-    if location == "booth" and not state.get("theater_power"):
-        return [topic_id for topic_id in topics if topic_id.startswith("patch_") and topic_id != "patch_search"]
-    return [topic_id for topic_id, topic in topics.items() if topic.get("room") == location]
-
-
 def current_setup_feedback(state, mechanism, context):
     setup = context["current_setup"]
     if not setup:
@@ -458,51 +428,48 @@ def current_setup_feedback(state, mechanism, context):
     return None
 
 
+def assistant_facts(scene, state, context):
+    inspected = set(state["inspected"])
+    active_inspection = visible_inspection_index(state)
+    location = theater_location(state)
+    facts = {fact["id"]: fact["text"] for fact in scene["hint_facts"]
+             if inspected.issuperset(fact["requires"])
+             and ("missing_any" not in fact or not inspected.issuperset(fact["missing_any"]))
+             and ("inspection" not in fact or fact["inspection"] == active_inspection)
+             and ("room" not in fact or fact["room"] == location)
+             and ("power" not in fact or fact["power"] == state.get("theater_power", False))}
+    for index in state["inspected"]:
+        for row, text in enumerate(scene["objects"][index]["rows"]):
+            facts[f"record_{index}_{row}"] = text
+    if state["stage"] == 0:
+        reachable = theater_layout(state)["reachable"]
+        facts["room_route"] = "지금 평면도에서 갈 수 있는 방은 " + ", ".join(ROOMS[room]["name"] for room in reachable) + "이에요."
+    if "wiring_options" in context:
+        facts["booth_controls"] = scene["puzzle"]["instruction"]
+        if context["panel_open"]:
+            for number, cable in enumerate(context["current_setup"]["connected_cables"], start=1):
+                facts[f"socket_{number}"] = f"{number}번 단자에는 {cable}이 꽂혀 있어요." if cable else f"{number}번 단자는 비어 있어요."
+    return facts
+
+
 def theater_answer(question, scene, state, mechanism, *, previous_topics=()):
     if (not 2 <= len(question) <= QUESTION_LIMIT or any(
         unicodedata.category(char).startswith("C") and char not in "\n\t" for char in question
     )):
         raise StoryGenerationError(f"질문을 2~{QUESTION_LIMIT}자로 적어 주세요.", 422)
-    inspected = set(state["inspected"])
-    active_inspection = visible_inspection_index(state)
-    topics = {topic["id"]: topic for topic in scene["hint_topics"]
-              if inspected.issuperset(topic["requires"])
-              and ("missing_any" not in topic or not inspected.issuperset(topic["missing_any"]))
-              and ("inspection" not in topic or topic["inspection"] == active_inspection)
-              and ("room" not in topic or topic["room"] == theater_location(state))
-              and ("power" not in topic or topic["power"] == state.get("theater_power", False))
-              and (not topic.get("attempt_only")
-                   or (theater_location(state) == "booth" and "mechanism_attempt" in state))}
     context = assistant_context(scene, state, mechanism)
+    facts = assistant_facts(scene, state, context)
     feedback = current_setup_feedback(state, mechanism, context)
-    focused = current_device_topics(state, mechanism, topics) if asks_for_general_help(question) else []
     if feedback:
-        topic_id, topic_text = feedback
-        topics = {topic_id: {"id": topic_id, "text": topic_text}, **topics}
-        context["control_feedback_topic"] = topic_id
-        if focused:
-            focused.insert(0, topic_id)
-    recent = tuple(topic_id for topic_id in previous_topics if topic_id in topics)
-    if recent:
-        context["previously_shown_topics"] = list(dict.fromkeys(recent))
-    if focused:
-        new_topics = [topic_id for topic_id in focused if topic_id not in recent]
-        if new_topics:
-            focused = new_topics
-        elif len(focused) > 1 and recent:
-            focused = [topic_id for topic_id in focused if topic_id != recent[-1]]
-        context["current_device_topics"] = focused
-    selected = choose_hint_topics(question, context, list(topics.values()))
-    if focused:
-        selected = [topic_id for topic_id in selected if topic_id in focused] or focused[:1]
-        # Keep a new observation about the actual controls first on general questions.
-        selected = focused[:1] if feedback and focused[0] == feedback[0] else selected[:1]
-    if not selected:
-        raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
-    return {
-        "question": question,
-        "answer": " ".join(topics[topic_id]["text"] for topic_id in selected),
-    }, tuple(selected)
+        context["observation"], observation = feedback
+        facts[context["observation"]] = observation
+    context["previous_sources"] = list(dict.fromkeys(source for source in previous_topics if source in facts))
+    answer, sources = write_theater_hint(question, context, facts)
+    compact = re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", answer)).casefold()
+    reply_id = "reply:" + sha256(compact.encode()).hexdigest()
+    if reply_id in previous_topics:
+        raise StoryGenerationError("앞서 드린 답과 같아요. 궁금한 단서나 조작을 더 구체적으로 물어봐 주세요.", 422)
+    return {"question": question, "answer": answer}, (*sources, reply_id)
 
 
 @story_room.post("/theater/ask")
@@ -514,7 +481,7 @@ def ask():
     active = (fixed_run and not (state["solved"] or state["finished"])
               and request.form.get("stage") == str(state["stage"]))
     scene = fixed_theater()[0]["scenes"][state["stage"]] if active else None
-    if not scene or not scene.get("hint_topics"):
+    if not scene or not scene.get("hint_facts"):
         if wants_json:
             return jsonify(error="현재 장면에서는 이 질문을 보낼 수 없어요.",
                            remaining=hint_remaining() if fixed_run else None, limit=HINT_LIMIT), 409
@@ -551,21 +518,24 @@ def ask():
     quota = hint_quota()
     remaining = None
     try:
+        if board_open and raw_draft and draft is None:
+            remaining = hint_remaining()
+            raise StoryGenerationError("현재 배선을 읽을 수 없어요. 배선반을 확인하고 다시 질문해 주세요.", 422)
         reservation = quota.reserve(run_id, scope, minimum_used)
         remaining = reservation.remaining
         if not remaining:
             raise StoryGenerationError(ASSISTANT_EXHAUSTED, 429)
         if not reservation.token:
             raise StoryGenerationError("이미 보낸 질문의 답변을 기다리고 있어요.", 409)
-        delivered_topics = ()
+        delivered_sources = ()
         try:
-            exchange, delivered_topics = theater_answer(
+            exchange, delivered_sources = theater_answer(
                 question, scene, state, mechanism, previous_topics=reservation.previous_topics
             )
-            if not delivered_topics:
+            if not delivered_sources:
                 raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
         finally:
-            remaining = quota.finish(run_id, scope, reservation.token, delivered_topics)
+            remaining = quota.finish(run_id, scope, reservation.token, delivered_sources)
         if remaining is None:
             remaining = quota.remaining(run_id, minimum_used)
             raise StoryGenerationError(ASSISTANT_EXHAUSTED if not remaining else "질문을 다시 보내 주세요.",

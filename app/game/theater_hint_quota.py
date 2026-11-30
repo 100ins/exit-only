@@ -9,7 +9,7 @@ from time import time
 from typing import Optional
 
 
-HINT_LIMIT = 5
+HINT_LIMIT = 10
 LEASE_SECONDS = 600
 
 

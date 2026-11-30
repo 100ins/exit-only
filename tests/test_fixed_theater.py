@@ -14,8 +14,8 @@ from app.game.fixed_theater import fixed_theater
 from app.game.theater_inspection import inspection_for
 
 
-def provider_reply(*topics):
-    return raw_provider_reply({"topics": topics})
+def provider_reply(answer="", *sources):
+    return raw_provider_reply({"answer": answer, "sources": sources})
 
 
 def raw_provider_reply(payload):
@@ -67,10 +67,6 @@ class FixedTheaterTest(unittest.TestCase):
     def recover(self, stage, index):
         return self.action(stage, "recover_evidence", target=index,
                            value=json.dumps(inspection_for(stage, index)["answer"]))
-
-    def hint_text(self, stage, topic_id):
-        return escape(next(topic["text"] for topic in self.game["scenes"][stage]["hint_topics"]
-                           if topic["id"] == topic_id))
 
     def restore_power(self):
         self.collect_records(0, (0, 1, 2))
@@ -183,8 +179,8 @@ class FixedTheaterTest(unittest.TestCase):
 
     def test_hoist_requires_clues_from_both_other_rooms(self):
         self.start()
-        optics_clue = "인양 발판 검수 · 객석 줄과 무대 줄에 각각 추를 두 개 건다."
-        script_clue = "인양기 정비 · 5kg 추의 고리는 휘었다. 보관대에 남겨 둘 것."
+        optics_clue = "인양 발판 · 객석 줄과 무대 줄에 추 두 개씩."
+        script_clue = "5kg 추는 고리가 휘었으니 보관대에 둔다."
 
         def open_hoist():
             self.record_room(2)
@@ -232,17 +228,17 @@ class FixedTheaterTest(unittest.TestCase):
         self.action(0, "walk", target="house")
         self.restore_power()
 
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("sound_double")) as gemini:
+        hint = "종이 짧게 두 번 울리는 구간을 양쪽 파형에서 찾아서 겹쳐 보세요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(hint, "sound_double")) as gemini:
             response = self.post("/theater/ask", stage="0", question="종소리가 여러 번인데 어느 걸 맞춰?",
                                  draft="-2")
         gemini.assert_called_once()
         sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
         self.assertEqual(sent["play_context"]["location"], "음향실")
         self.assertEqual(sent["play_context"]["current_setup"], {"reference_shift": -2})
-        ids = {topic["id"] for topic in sent["eligible_topics"]}
-        self.assertIn("sound_double", ids)
-        self.assertNotIn("sound_power", ids)
-        self.assertIn(self.hint_text(0, "sound_double"), response)
+        self.assertIn("sound_double", sent["facts"])
+        self.assertNotIn("sound_power", sent["facts"])
+        self.assertIn(hint, response)
         aligned = self.action(0, "match_recordings", value="-3")
         self.assertIn("감독의 음성 기록", aligned)
         self.assertIn("/static/audio/theater-director.wav", aligned)
@@ -261,11 +257,12 @@ class FixedTheaterTest(unittest.TestCase):
             self.assertIn('data-solo-solved="true"', valid)
             gemini.assert_not_called()
 
-    def test_water_questions_only_render_vetted_facts(self):
+    def test_water_questions_render_prose_with_valid_sources(self):
         self.advance_to_water()
         question = "배전실 초록불은 무슨 뜻이야?"
-        bad_payload = {"topics": ["water_safe"], "answer": "전력은 100칸입니다."}
-        for reply in (provider_reply("patch_adjacent"), provider_reply("water_safe", "water_safe"),
+        bad_payload = {"answer": "전력은 100칸입니다.", "sources": ["water_safe"], "unexpected": True}
+        for reply in (provider_reply("대본을 참고하세요.", "record_1_0"),
+                      provider_reply("안전선 표시예요.", "water_safe", "water_safe"),
                       raw_provider_reply(bad_payload)):
             with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
                 rejected = self.post("/theater/ask", stage="1", question=question)
@@ -277,20 +274,23 @@ class FixedTheaterTest(unittest.TestCase):
             irrelevant = self.post("/theater/ask", stage="1", question="오늘 날씨는?")
             gemini.assert_called_once()
         self.assertIn("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", irrelevant)
-        with patch("app.ai.theater_hint._request_json",
-                   return_value=provider_reply("water_safe", "water_pin")) as gemini:
+        hint = "초록불은 수위가 안전선 이내에 있다는 신호예요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(hint, "water_safe")) as gemini:
             response = self.post("/theater/ask", stage="1", question=question)
             gemini.assert_called_once()
             sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
         self.assertIn('id="theater-assistant-answer" class=', response)
-        self.assertIn(f'{self.hint_text(1, "water_safe")} {self.hint_text(1, "water_pin")}', response)
+        self.assertIn(hint, response)
         self.assertEqual(sent["play_context"]["inspected_records"], [])
         self.assertTrue(sent["play_context"]["panel_open"])
 
     def test_vague_question_stays_on_the_visible_inspection(self):
         self.start()
+        first_hint = "현재 투사면을 비교해 보세요. [[optics_missing_7]]"
+        second_hint = "이번에는 필름을 돌리면서 검수 카드와 일치하는 빛의 위치부터 맞춰 보세요."
         with patch("app.ai.theater_hint._request_json",
-                   side_effect=[provider_reply("patch_search"), provider_reply("optics_missing_7")]) as gemini:
+                   side_effect=[provider_reply(first_hint, "optics_missing_7"),
+                                provider_reply(second_hint, "optics_pattern")]) as gemini:
             first = self.post("/theater/ask", stage="0", question="이거 어떻게 풀어?", draft="[1,0]")
             second = self.post("/theater/ask", stage="0", question="좀 더 자세히", draft="[1,0]")
             self.assertEqual(gemini.call_count, 2)
@@ -300,49 +300,52 @@ class FixedTheaterTest(unittest.TestCase):
             ]
         self.assertEqual(first_context["active_device"], "객석 검광기")
         self.assertEqual(first_context["current_setup"], {"positions": [1, 0]})
-        self.assertEqual(first_context["current_device_topics"][0], "optics_missing_7")
-        self.assertEqual(second_context["previously_shown_topics"], ["optics_missing_7"])
-        self.assertNotIn("optics_missing_7", second_context["current_device_topics"])
+        self.assertEqual(first_context["observation"], "optics_missing_7")
+        self.assertEqual(second_context["previous_sources"], ["optics_missing_7"])
         first_reply = first.split("data-theater-assistant-reply>", 1)[1].split("</span>", 1)[0]
         second_reply = second.split("data-theater-assistant-reply>", 1)[1].split("</span>", 1)[0]
         self.assertIn("2행 3열", first_reply)
-        self.assertIn(self.hint_text(0, "optics_pattern"), second)
+        self.assertEqual(second_hint, second_reply)
         self.assertNotIn("2행 3열", second_reply)
-        self.assertNotIn(self.hint_text(0, "patch_search"), first)
 
     def test_vague_question_points_to_locked_hoist_records_and_water_controls(self):
         self.start()
         self.record_room(2)
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("weight_arms")) as gemini:
+        locked = "인양기를 쓰려면 검광기와 대본 기록부터 복원해야 해요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(locked, "weight_access")) as gemini:
             response = self.post("/theater/ask", stage="0", question="힌트 좀 줘")
             gemini.assert_called_once()
-        self.assertIn(self.hint_text(0, "weight_access"), response)
+        self.assertIn(locked, response)
 
         self.restore_power()
         self.action(0, "match_recordings", value="-3")
         self.action(0, "next")
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("water_capacity")) as gemini:
+        first_step = "먼저 펌프 쪽으로 전력을 보내서 수위가 내려가는지 보세요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(first_step, "water_start")) as gemini:
             response = self.post("/theater/ask", stage="1", question="이걸 어떻게 풀어?")
             gemini.assert_called_once()
             sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
         self.assertEqual(sent["play_context"]["active_device"], "셔터 비상 배전반")
-        self.assertEqual(sent["play_context"]["current_device_topics"][0], "water_start")
-        self.assertIn(self.hint_text(1, "water_start"), response)
+        self.assertIn("water_start", sent["facts"])
+        self.assertIn(first_step, response)
 
     def test_water_hint_uses_validated_gauge_snapshot_for_next_action(self):
         self.advance_to_water()
         snapshot = {"water": 38, "allocation": 3, "charge": 0, "running": True}
+        meaning = "초록불은 수위가 안전선 밑이라는 뜻이에요."
+        next_hint = "잠금핀으로 옮기기 전에 물을 더 빼세요. [[water_drain_further]]"
         with patch("app.ai.theater_hint._request_json",
-                   side_effect=[provider_reply("water_safe"), provider_reply("water_start")]) as gemini:
+                   side_effect=[provider_reply(meaning, "water_safe"),
+                                provider_reply(next_hint, "water_drain_further")]) as gemini:
             green = self.post("/theater/ask", stage="1", question="초록불은 무슨 뜻이야?",
                               draft=json.dumps(snapshot))
             next_step = self.post("/theater/ask", stage="1", question="이거 어떻게 풀어?",
                                   draft=json.dumps(snapshot))
             self.assertEqual(gemini.call_count, 2)
             sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
-        self.assertIn(self.hint_text(1, "water_safe"), green)
+        self.assertIn(meaning, green)
         self.assertEqual(sent["play_context"]["current_setup"], snapshot)
-        self.assertEqual(sent["play_context"]["control_feedback_topic"], "water_drain_further")
+        self.assertEqual(sent["play_context"]["observation"], "water_drain_further")
         self.assertIn("수위는 38%였어요", next_step)
         self.assertIn("수위를 16% 이하까지 내리세요", next_step)
 
@@ -353,8 +356,10 @@ class FixedTheaterTest(unittest.TestCase):
         question = "배전실 초록불은 무슨 뜻이야?"
         form = {"token": token, "stage": "1", "question": question}
         headers = {"Accept": "application/json"}
+        hint = "초록불은 수위가 안전선 안에 있다는 표시예요."
         with patch("app.ai.theater_hint._request_json",
-                   side_effect=[provider_reply("water_safe"), provider_reply("patch_adjacent")]) as gemini:
+                   side_effect=[provider_reply(hint, "water_safe"),
+                                provider_reply("대본을 보세요.", "record_1_0")]) as gemini:
             answer = self.client.post("/story-room/theater/ask", data=form, headers=headers)
             invalid = self.client.post("/story-room/theater/ask", data=form, headers=headers)
             self.action(1, "story_water", value="[[5,24],[0,12]]")
@@ -364,13 +369,13 @@ class FixedTheaterTest(unittest.TestCase):
 
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.get_json(), {
-            "question": question, "answer": self.hint_text(1, "water_safe").unescape(), "remaining": 4, "limit": 5,
+            "question": question, "answer": hint, "remaining": 9, "limit": 10,
         })
         self.assertEqual(invalid.status_code, 502)
-        self.assertIn("힌트를 고르지 못했어요", invalid.get_json()["error"])
-        self.assertEqual(invalid.get_json()["remaining"], 4)
+        self.assertIn("대조해 확인하지 못했어요", invalid.get_json()["error"])
+        self.assertEqual(invalid.get_json()["remaining"], 9)
         self.assertEqual(stale.status_code, 409)
-        self.assertEqual(stale.get_json()["remaining"], 4)
+        self.assertEqual(stale.get_json()["remaining"], 9)
         self.assertTrue(any(cookie.startswith("exit_only_hint_") for cookie in answer.headers.getlist("Set-Cookie")))
         self.assertFalse(any(cookie.startswith("escape_room_session=")
                              for cookie in answer.headers.getlist("Set-Cookie")))
@@ -391,27 +396,27 @@ class FixedTheaterTest(unittest.TestCase):
         def generate_answer(*args, **kwargs):
             duplicate = other_tab.post(endpoint, data=form, headers=headers)
             self.assertEqual(duplicate.status_code, 409)
-            self.assertEqual(duplicate.get_json()["remaining"], 5)
+            self.assertEqual(duplicate.get_json()["remaining"], 10)
             return reply
 
         with patch("app.routes.story_room.theater_answer", side_effect=generate_answer) as answer:
             first = self.client.post(endpoint, data=form, headers=headers)
-            self.assertEqual(first.get_json()["remaining"], 4)
+            self.assertEqual(first.get_json()["remaining"], 9)
             answer.assert_called_once()
         with patch("app.routes.story_room.theater_answer", side_effect=StoryGenerationError("응답 없음", 503)):
             failed = self.client.post(endpoint, data=form, headers=headers)
             self.assertEqual(failed.status_code, 503)
-            self.assertEqual(failed.get_json()["remaining"], 4)
+            self.assertEqual(failed.get_json()["remaining"], 9)
         self.action(0, "walk", target="props")
         with patch("app.routes.story_room.theater_answer", return_value=reply) as answer:
-            for remaining in range(3, -1, -1):
+            for remaining in range(8, -1, -1):
                 response = self.client.post(endpoint, data=form, headers=headers)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.get_json()["remaining"], remaining)
             exhausted = other_tab.post(endpoint, data=form, headers=headers)
             self.assertEqual(exhausted.status_code, 429)
             self.assertEqual(exhausted.get_json()["remaining"], 0)
-            self.assertEqual(answer.call_count, 4)
+            self.assertEqual(answer.call_count, 9)
 
     def test_hint_watermark_restores_usage_and_restart_creates_new_run(self):
         self.start()
@@ -423,25 +428,26 @@ class FixedTheaterTest(unittest.TestCase):
         reply = ({"question": form["question"], "answer": "투사면을 확인하세요."}, ("optics_pattern",))
         with patch("app.routes.story_room.theater_answer", return_value=reply):
             first = self.client.post(endpoint, data=form, headers=headers)
-            self.assertEqual(first.get_json()["remaining"], 4)
+            self.assertEqual(first.get_json()["remaining"], 9)
             self.hint_db.unlink()
             refreshed = self.client.get("/story-room/play").get_data(as_text=True)
-            self.assertIn('data-assistant-remaining="4"', refreshed)
+            self.assertIn('data-assistant-remaining="9"', refreshed)
             second = self.client.post(endpoint, data=form, headers=headers)
-            self.assertEqual(second.get_json()["remaining"], 3)
+            self.assertEqual(second.get_json()["remaining"], 8)
 
         self.action(0, "restart")
         new_run = self.post("/start")
-        self.assertIn('data-assistant-remaining="5"', new_run)
+        self.assertIn('data-assistant-remaining="10"', new_run)
         with self.client.session_transaction() as session:
             self.assertNotEqual(session["story_room_token"], token)
 
-    def test_questions_use_only_current_records_and_preserve_unsent_wiring(self):
+    def test_questions_use_only_recovered_records(self):
         self.start()
         self.collect_records(0, (0,))
         self.record_room(1)
         self.action(0, "inspect", target=1)
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("patch_gap")) as gemini:
+        hint = "가운데 기호는 두 조명 사이에 다른 조명을 놓는다는 표시예요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(hint, "record_0_0")) as gemini:
             response = self.post("/theater/ask", stage="0", question="사이에 하나를 두라는 게 무슨 의미야?")
             gemini.assert_called_once()
             self.assertEqual(gemini.call_args.args[0], "models/gemini-3.5-flash-lite:generateContent")
@@ -450,33 +456,143 @@ class FixedTheaterTest(unittest.TestCase):
                              {"responseMimeType": "application/json", "maxOutputTokens": 12288})
             self.assertEqual(gemini.call_args.args[4], 180)
             sent = json.loads(payload["contents"][0]["parts"][0]["text"])
-        self.assertIn(self.hint_text(0, "patch_gap"), response)
+        self.assertIn(hint, response)
         self.assertEqual(len(sent["play_context"]["inspected_records"]), 1)
-        self.assertEqual({item["id"] for item in sent["eligible_topics"]},
-                         {"patch_search", "patch_exclusion", "patch_gap", "script_edges", "script_pair"})
+        self.assertEqual({key for key in sent["facts"] if key.startswith("record_")},
+                         {"record_0_0", "record_0_1", "record_0_2"})
         self.assertNotIn("answer", sent["play_context"])
+        self.assertNotIn("eligible_topics", sent)
 
-        self.collect_records(0, (1, 2))
+    def test_booth_answers_both_questions_and_checks_the_current_wiring(self):
+        self.start()
+        self.collect_records(0, (0, 1, 2))
         self.action(0, "walk", target="booth")
         self.action(0, "open")
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("patch_adjacent")) as gemini:
-            response = self.post("/theater/ask", stage="0", question="대본의 직후가 헷갈려",
-                                 draft="[0,null,null,3,null]")
+        with self.client.session_transaction() as session:
+            token = session["story_room_token"]
+
+        def ask(question, draft="[0,null,null,3,null]"):
+            return self.client.post("/story-room/theater/ask", headers={"Accept": "application/json"},
+                                    data={"token": token, "stage": "0", "question": question, "draft": draft})
+
+        how_question = "이거 어렵다 어케 푸는거냐?"
+        record_question = "이거 수정표 보고 푸는거냐?"
+        how_hint = "대본의 ‘직후’ 표시부터 보세요. 이어서 켜야 하는 두 조명을 한 묶음으로 생각하면 자리를 잡기 쉬워요."
+        record_intro = "네. 수정표는 폭우 때 쓰는 조명 사이에 어떤 간격을 둘지 알려줘요."
+        record_hint = record_intro + " [[record_0_0]]"
+        with patch("app.ai.theater_hint._request_json",
+                   side_effect=[provider_reply(how_hint, "record_1_1"),
+                                provider_reply(record_hint, "record_0_0")]) as gemini:
+            how = ask(how_question)
+            record = ask(record_question)
+            self.assertEqual(gemini.call_count, 2)
+            first, second = [json.loads(call.args[1]["contents"][0]["parts"][0]["text"])
+                             for call in gemini.call_args_list]
+        self.assertEqual((first["question"], second["question"]), (how_question, record_question))
+        self.assertEqual(first["play_context"]["current_setup"], second["play_context"]["current_setup"])
+        self.assertEqual(second["play_context"]["previous_sources"], ["record_1_1"])
+        self.assertEqual(first["play_context"]["current_setup"]["connected_cables"],
+                         ["청색 후광", None, None, "적색 핀조명", None])
+        self.assertEqual(how.status_code, 200)
+        self.assertEqual(how.get_json()["answer"], how_hint)
+        self.assertEqual(how.get_json()["remaining"], 9)
+        self.assertEqual(record.status_code, 200)
+        self.assertEqual(record.get_json()["answer"], record_intro + " " + first["facts"]["record_0_0"])
+        self.assertEqual(record.get_json()["remaining"], 8)
+
+        wiring_question = "지금 첫 단자에 뭐가 꽂혀 있어?"
+        invalid_replies = (
+            (record_question, provider_reply(how_hint, "record_1_1")),
+            (wiring_question, provider_reply("1번 단자에는 황색 상부등이 꽂혀 있어요.", "socket_1")),
+            (wiring_question, provider_reply("현재 배선부터 확인해 보세요. [[socket_8]]", "socket_8")),
+            (wiring_question, provider_reply("[[socket_1]]", "socket_1")),
+            ("1번 단자에 뭐가 꽂혀 있어?", provider_reply("질문 당시 배선이에요. [[socket_4]]", "socket_4")),
+        )
+        for question, reply in invalid_replies:
+            with self.subTest(question=question, reply=reply):
+                with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
+                    rejected = ask(question)
+                    gemini.assert_called_once()
+                self.assertEqual(rejected.status_code, 502)
+                self.assertEqual(rejected.get_json()["remaining"], 8)
+                self.assertNotIn("answer", rejected.get_json())
+
+        current = "질문을 보낸 순간의 배선이에요. [[socket_1]]"
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(current, "socket_1")) as gemini:
+            malformed = ask(wiring_question, draft="[0,0,null,null,null]")
+            gemini.assert_not_called()
+            self.assertEqual(malformed.status_code, 422)
+            self.assertEqual(malformed.get_json()["remaining"], 8)
+            correct = ask(wiring_question)
             gemini.assert_called_once()
-            sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
-        labels = self.game["scenes"][0]["puzzle"]["options"]
-        self.assertEqual(sent["play_context"]["current_setup"],
-                         {"connected_cables": [labels[0], None, None, labels[3], None]})
-        self.assertIn('"draft": [0, null, null, 3, null]', response)
-        self.assertIn(self.hint_text(0, "patch_adjacent"), response)
+        self.assertEqual(correct.status_code, 200)
+        self.assertEqual(correct.get_json()["answer"], "질문을 보낸 순간의 배선이에요. 1번 단자에는 청색 후광이 꽂혀 있어요.")
+        self.assertEqual(correct.get_json()["remaining"], 7)
+
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(record_hint, "record_0_0")):
+            repeat = ask(record_question)
+        self.assertEqual(repeat.status_code, 422)
+        self.assertEqual(repeat.get_json()["remaining"], 7)
+
+    def test_booth_replays_direct_socket_claims_against_wiring(self):
+        self.start()
+        self.collect_records(0, (0, 1, 2))
+        self.action(0, "walk", target="booth")
+        self.action(0, "open")
+        with self.client.session_transaction() as session:
+            token = session["story_room_token"]
+
+        def ask(answer, sources, *, draft="[0,null,null,3,null]", question="이거 어렵다 어케 푸는거냐?"):
+            with patch("app.ai.theater_hint._request_json", return_value=provider_reply(answer, *sources)) as gemini:
+                result = self.client.post("/story-room/theater/ask", headers={"Accept": "application/json"},
+                                          data={"token": token, "stage": 0, "question": question, "draft": draft})
+                gemini.assert_called_once()
+            return result.status_code, result.get_json()
+
+        recorded_answer = ("아직 비어 있는 2, 3, 5번 단자를 채우기 위해 조감독의 젖은 대본과 수정표를 대조해 "
+                           "케이블의 순서를 확인해 보세요.")
+        recorded_sources = ("record_0_0", "record_1_0", "record_2_1")
+        status, response = ask(recorded_answer, recorded_sources)
+        self.assertEqual((status, response["answer"], response["remaining"]), (200, recorded_answer, 9))
+
+        invalid = (
+            (recorded_answer.replace("2, 3, 5", "1, 3, 5"), "[0,null,null,3,null]"),
+            (recorded_answer, "[0,4,null,3,null]"),
+            ("2·3·8번 단자는 비어 있어요.", "[0,null,null,3,null]"),
+            ("1번 단자에는 황색 상부등이 꽂혀 있어요.", "[0,null,null,3,null]"),
+            ("2번 단자는 비어 있지 않아요.", "[0,null,null,3,null]"),
+            ("4번 단자에 케이블이 연결되어 있고 1번 단자는 비어 있어요.", "[0,null,null,3,null]"),
+        )
+        for answer, draft in invalid:
+            with self.subTest(answer=answer, draft=draft):
+                status, response = ask(answer, recorded_sources, draft=draft)
+                self.assertEqual((status, response["remaining"]), (502, 9))
+                self.assertNotIn("answer", response)
+
+        answer = "1번 단자에는 청색 후광이 꽂혀 있고 2·3·5번 단자는 비어 있어요."
+        status, response = ask(answer, ("socket_1", "socket_2"), question="1번과 2번 단자에 뭐가 꽂혀 있어?")
+        self.assertEqual((status, response["answer"], response["remaining"]), (200, answer, 8))
+
+        unsupported = "남은 케이블은 기록과 대조해서 꽂아 보세요."
+        status, response = ask(unsupported, ("patch_unfilled",))
+        self.assertEqual((status, response["remaining"]), (502, 8))
+
+        live_answer = "아직 비어 있는 2, 3, 5번 단자에 기록을 참고해 남은 케이블을 마저 꽂아보세요. [[socket_2]]"
+        status, response = ask(live_answer, ("socket_2", "patch_unfilled"))
+        self.assertEqual((status, response["answer"], response["remaining"]),
+                         (200, live_answer.replace("[[socket_2]]", "2번 단자는 비어 있어요."), 7))
+        refreshed = self.client.get("/story-room/play").get_data(as_text=True)
+        self.assertIn('data-assistant-remaining="7"', refreshed)
 
     def test_unavailable_or_off_topic_answers_do_not_reveal_spoilers(self):
         self.start()
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("patch_adjacent")) as gemini:
+        invented = "복전 기록에 조명의 순서가 쓰여 있어요."
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(invented, "record_2_0")) as gemini:
             response = self.post("/theater/ask", stage="0", question="정답을 바로 알려줘")
             gemini.assert_called_once()
-        self.assertIn("힌트를 고르지 못했어요", response)
-        self.assertNotIn(self.hint_text(0, "patch_adjacent"), response)
+        self.assertIn("대조해 확인하지 못했어요", response)
+        self.assertIn('data-assistant-remaining="10"', response)
+        self.assertNotIn(invented, response)
 
         with patch("app.ai.theater_hint._request_json") as gemini:
             response = self.post("/theater/ask", stage="0", question=" ")

@@ -1,4 +1,4 @@
-"""Hand-authored puzzles and spoiler-safe hint topics for the fixed theater."""
+"""Hand-authored puzzles and discoverable facts for the fixed theater."""
 
 import json
 from itertools import permutations
@@ -173,18 +173,18 @@ def fixed_theater():
         "look": look,
         "objects": [
             _record("검광기 아래 수정표", "검수 무늬가 맞자 유리 아래에서 감독의 수정표가 드러났다.", [
-                f"폭우용 큐 · 왼쪽에서 오른쪽으로. {_AMBER} → ◇ → {_PURPLE}",
-                f"◇에는 다른 조명 하나를 넣는다. {_TEST}에는 ‘시험 전용 · 폭우 큐 제외’ 도장이 찍혀 있다.",
-                "인양 발판 검수 · 객석 줄과 무대 줄에 각각 추를 두 개 건다.",
+                f"폭우 큐 · 왼쪽부터 {_AMBER} → ◇ → {_PURPLE}",
+                f"◇에 다른 조명 하나. {_TEST}은 시험용이라 제외.",
+                "인양 발판 · 객석 줄과 무대 줄에 추 두 개씩.",
             ], 22, 52),
             _record("조감독의 젖은 대본", "맞춰 놓은 대본 조각에 연출팀이 쓰던 큐 약속과 두 조명 이름이 남아 있다.", [
                 f"{_BLUE} ↳ {_GREEN}",
-                "↳ 표시는 앞 조명이 켜진 직후 바로 잇는 큐다. 사이에 다른 큐를 넣지 않는다.",
-                "인양기 정비 · 5kg 추의 고리는 휘었다. 보관대에 남겨 둘 것.",
+                "↳는 직후 신호. 두 조명 사이에 다른 큐를 넣지 않는다.",
+                "5kg 추는 고리가 휘었으니 보관대에 둔다.",
             ], 48, 25),
             _record("인양 발판의 복전 기록", "발판이 수평으로 올라오자 난간에 끼워 둔 감독의 지시가 보인다.", [
-                f"“{_GREEN}이 올라오면 {_AMBER} 차례를 준비해.”",
-                f"“{_RED}은 {_GREEN}이 켜지고 나서, {_PURPLE}이 켜지기 전에.”",
+                f"{_GREEN}이 켜진 뒤 {_AMBER}.",
+                f"{_RED}은 {_GREEN} 뒤, {_PURPLE} 앞.",
             ], 79, 76),
         ],
         "puzzle": {
@@ -193,8 +193,7 @@ def fixed_theater():
             "hint": "", "success": "무대가 객석 방향부터 차례로 밝아진다. 음향실 테이프 장치에 비상 전원이 들어왔다.",
             "answer": _patch_answer(), "required_records": 3,
         },
-        "hint_topics": [
-            {"id": "patch_search", "text": "객석 통로에서 소품실과 무대 측면으로 갈 수 있어요. 검광기와 대본으로 기록을 복원한 뒤 인양기에서 함께 써 보세요.", "requires": []},
+        "hint_facts": [
             {"id": "optics_pattern", "text": "검수 카드의 불빛과 투사면을 같은 행과 같은 열끼리 비교하세요. 먼저 빛이 없는데 켜져야 할 칸 하나를 고르고, 필름을 90° 돌려 그 칸이 켜지는지 확인해 보세요.", "requires": [], "inspection": 0},
             {"id": "optics_search", "text": "필름을 왼쪽에 둔 채 회전 버튼으로 네 방향을 먼저 비교하세요. 맞는 무늬가 없으면 필름을 가운데로 한 칸 옮기고, 같은 방식으로 비교해 보세요.", "requires": [], "inspection": 0},
             {"id": "script_edges", "text": "왼쪽에 ‘시작’이라고 적힌 조각을 첫 칸에, 오른쪽에 ‘끝’이 적힌 조각을 마지막 칸에 놓으세요. 이제 첫 조각의 오른쪽 기호와 같은 왼쪽 기호를 가진 조각을 찾으세요.", "requires": [], "inspection": 1},
@@ -206,12 +205,6 @@ def fixed_theater():
             {"id": "sound_next", "text": "음향실에 비상 전원이 들어왔어요. 조정실 평면도에서 음향실로 가면 테이프 장치를 조작할 수 있어요.", "requires": [], "room": "booth", "power": True},
             {"id": "sound_double", "text": "두 녹음에 모두 있는 짧은 종 두 번이 기준이에요. 위아래 파형에서 두 봉우리가 붙어 있는 구간을 찾아보세요.", "requires": [], "room": "sound", "power": True},
             {"id": "sound_offset", "text": "현장 녹음은 고정돼 있어요. 잡음 기준 녹음의 두 번 울린 종을 현장 녹음과 같은 세로줄에 오도록 옮겨 보세요.", "requires": [], "room": "sound", "power": True},
-            {"id": "patch_exclusion", "text": "수정 메모에서 공연 중 쓰지 않는 조명이 있는지 먼저 확인해 보세요. 다섯 단자에 맞춰 후보를 줄일 수 있어요.", "requires": [0]},
-            {"id": "patch_gap", "text": "두 조명 사이에 하나가 들어간다면, 두 케이블의 단자 번호 차이는 2예요. 쓸 수 있는 자리 조합을 대본과 대조해 보세요.", "requires": [0]},
-            {"id": "patch_adjacent", "text": "대본의 ‘직후’에 해당하는 두 케이블을 붙어 다니는 한 묶음으로 놓고 자리를 생각해 보세요.", "requires": [1]},
-            {"id": "patch_order", "text": "복전 기록의 ‘먼저’와 ‘늦게’로 순서를 찾고, 자리 간격을 정한 기록과 대조해 보세요.", "requires": [2]},
-            {"id": "patch_attempt", "text": "지금 배선에서 붙어 있어야 할 두 케이블, 사이가 한 칸 비어야 할 두 케이블을 각각 먼저 찾아보세요. 어느 조건이 어긋났는지 하나씩 확인해 보세요.", "requires": [0, 1, 2], "attempt_only": True},
-            {"id": "patch_blocks", "text": f"먼저 {_BLUE}·{_GREEN}을 연속한 두 칸으로 묶으세요. {_AMBER}부터 한 칸을 건너 {_PURPLE}까지는 세 칸이에요. 두 묶음에 다섯 칸을 어떻게 나눌지 복전 기록의 선후 조건과 대조해 보세요.", "requires": [0, 1, 2], "room": "booth", "power": False},
         ],
     }
     rules = water_configuration()
@@ -228,7 +221,7 @@ def fixed_theater():
             "instruction": "전력 분배 레버를 움직이며 수위와 잠금핀 표시를 확인하세요.",
             "hint": "", "success": "비상 셔터의 잠금핀이 빠졌다. 이제 출구 쪽 수동 레버를 조작할 수 있다.",
         },
-        "hint_topics": [
+        "hint_facts": [
             {"id": "water_start", "text": "우선 펌프에 전력을 보내 수위계 눈금이 안전선 아래로 내려가는지 보세요. 전력을 잠금핀에 돌리면 물이 다시 차오르니, 수위가 낮아진 뒤에 전력을 옮길 타이밍이 중요해요.", "requires": []},
             {"id": "water_headroom", "text": f"펌프를 끄면 잠금핀을 유지하는 {hold_seconds:g}초 동안 수위가 {rise_during_hold}%p 다시 올라요. 안전선 {rules['safe_water']}%에서 그만큼을 뺀 수위까지 먼저 배수해 보세요.", "requires": []},
             {"id": "water_safe", "text": "초록불은 현재 수위가 안전선 이하에 있다는 뜻이에요. 잠금핀이 풀릴 때까지 수위가 안전선 이하여야 해요.", "requires": []},
