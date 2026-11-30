@@ -45,7 +45,10 @@
           {% for index in range(socket_count) %}
             <button type="button" class="story-socket" data-socket="{{ index }}">
               <span class="story-socket-tip" aria-hidden="true"></span>
-              <span class="story-socket-number">{{ index + 1 }}번 단자</span>
+              <span class="story-socket-number">
+                {{ index + 1 }}번 단자
+                <small class="story-socket-wire" data-socket-wire>미연결</small>
+              </span>
             </button>
           {% endfor %}
         </div>

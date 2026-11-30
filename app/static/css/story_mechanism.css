@@ -139,6 +139,15 @@
   min-height: 25px;
 }
 
+.story-socket-wire {
+  align-self: start;
+  color: #b9c2c3;
+  font-size: .86em;
+  font-weight: 600;
+}
+
+.story-socket[data-connected="true"] .story-socket-wire { color: var(--wire); }
+
 .story-plug-tip {
   display: block;
   width: 26px;

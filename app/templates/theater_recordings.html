@@ -51,11 +51,19 @@
     <form class="theater-recording-controls" data-recording-form method="post" action="{{ url_for(campaign_endpoint ~ '.act') }}">
       {{ stage_field() }}
       <input type="hidden" name="action" value="match_recordings">
-      <label>
-        <span>잡음 기준 녹음 이동 <output data-recording-offset>{{ state.theater_sound_offset | default(0) }}칸</output></span>
-        <input type="range" aria-label="잡음 기준 녹음 이동" min="{{ -theater_layout.recording_shift }}" max="{{ theater_layout.recording_shift }}" name="value"
-               value="{{ state.theater_sound_offset | default(0) }}" data-recording-shift>
-      </label>
+      {% set offset = state.theater_sound_offset | default(0) %}
+      <div class="theater-shift-control">
+        <div class="theater-shift-caption">
+          <label for="theater-recording-shift">잡음 기준 녹음 이동</label>
+          <output for="theater-recording-shift" data-recording-offset>{{ ('왼쪽 ' if offset < 0 else '오른쪽 ') ~ (offset | abs) ~ '칸' if offset else '기준 위치' }}</output>
+        </div>
+        <div class="theater-stepper">
+          <button class="solo-control" type="button" data-recording-step="-1" aria-label="잡음 기준 녹음을 왼쪽으로 한 칸">←</button>
+          <input id="theater-recording-shift" type="range" min="{{ -theater_layout.recording_shift }}" max="{{ theater_layout.recording_shift }}"
+                 name="value" value="{{ offset }}" data-recording-shift>
+          <button class="solo-control" type="button" data-recording-step="1" aria-label="잡음 기준 녹음을 오른쪽으로 한 칸">→</button>
+        </div>
+      </div>
       <button class="solo-control solo-control-primary" type="submit">동기화 확인</button>
     </form>
   {% endif %}

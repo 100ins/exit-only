@@ -6,6 +6,7 @@ function mountTheaterRecordings(campaign, signal) {
   const recordings = JSON.parse(board.querySelector('[data-recording-cues]').textContent);
   const buttons = [...board.querySelectorAll('[data-recording-play]')];
   const marks = [...board.querySelectorAll('[data-recording-track="1"] [data-recording-cue]')];
+  const steps = [...board.querySelectorAll('[data-recording-step]')];
   const output = board.querySelector('[data-recording-offset]');
   const labels = {rain: '빗소리', bell: '짧은 종', double: '짧은 종 두 번', voice: '목소리'};
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -16,7 +17,13 @@ function mountTheaterRecordings(campaign, signal) {
 
   function render() {
     const offset = shift.valueAsNumber;
-    output.value = (offset > 0 ? '+' : '') + offset + '칸';
+    const position = offset === 0 ? '기준 위치' : (offset < 0 ? '왼쪽 ' : '오른쪽 ') + Math.abs(offset) + '칸';
+    output.value = position;
+    shift.setAttribute('aria-valuetext', position);
+    steps.forEach(button => {
+      const next = offset + Number(button.dataset.recordingStep);
+      button.disabled = next < Number(shift.min) || next > Number(shift.max);
+    });
     marks.forEach(mark => {
       const tick = Number(mark.dataset.recordingCue) + offset;
       mark.style.setProperty('--cue-column', tick + 3);
@@ -94,6 +101,10 @@ function mountTheaterRecordings(campaign, signal) {
   }
 
   shift.addEventListener('input', render);
+  steps.forEach(button => button.addEventListener('click', () => {
+    shift.stepUp(Number(button.dataset.recordingStep));
+    render();
+  }));
   buttons.forEach((button, index) => {
     button.disabled = !Audio;
     button.setAttribute('aria-pressed', 'false');

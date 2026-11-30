@@ -112,11 +112,13 @@ function mountStoryMechanism(campaign, signal) {
       });
       sockets.forEach((socket, index) => {
         const cable = wiring[index];
+        const wire = cable === null ? '' : settings.options[cable];
         socket.dataset.connected = String(cable !== null);
         socket.dataset.accepting = String(selected !== null);
         socket.style.setProperty('--wire', cable === null ? '#748389' : colors[cable]);
-        socket.setAttribute('aria-label', (index + 1) + '번 단자, ' +
-          (cable === null ? '비어 있음' : settings.options[cable] + ' 연결됨'));
+        const label = socket.querySelector('[data-socket-wire]');
+        if (label) label.textContent = wire || '미연결';
+        socket.setAttribute('aria-label', (index + 1) + '번 단자, ' + (wire ? wire + ' 연결됨' : '미연결'));
       });
       const message = selected !== null
         ? settings.options[selected] + ' 선택됨. 연결할 단자를 지정하세요.'

@@ -23,6 +23,8 @@ function mountTheaterInspection(campaign) {
   function mountOptics() {
     const {mask, film, pattern} = JSON.parse(form.querySelector('[data-optics-layout]').textContent);
     const shift = form.querySelector('[data-optics-shift]');
+    const steps = [...form.querySelectorAll('[data-optics-step]')];
+    const positionLabel = form.querySelector('[data-optics-position]');
     const turn = form.querySelector('[data-optics-turn]');
     const output = form.querySelector('[data-optics-output]');
     const direction = form.querySelector('[data-optics-direction]');
@@ -32,9 +34,17 @@ function mountTheaterInspection(campaign) {
     shift.value = draft[0] ?? 0;
 
     function render() {
+      const position = shift.valueAsNumber;
+      const positionText = ['왼쪽', '가운데', '오른쪽'][position];
+      positionLabel.value = positionText;
+      shift.setAttribute('aria-valuetext', positionText);
+      steps.forEach(button => {
+        const next = position + Number(button.dataset.opticsStep);
+        button.disabled = next < Number(shift.min) || next > Number(shift.max);
+      });
       const lit = film.map(([row, col]) => {
         for (let step = 0; step < turns; step++) [row, col] = [col, 2 - row];
-        return (row + 1) * 5 + col + shift.valueAsNumber;
+        return (row + 1) * 5 + col + position;
       }).filter(cell => mask.includes(cell));
       cells.forEach((cell, index) => { cell.dataset.lit = String(lit.includes(index)); });
       const coordinates = lit.map(cell => Math.floor(cell / 5) + 1 + '행 ' + (cell % 5 + 1) + '열');
@@ -42,10 +52,14 @@ function mountTheaterInspection(campaign) {
       direction.value = (turns * 90) + '°';
       const matches = lit.length === pattern.length && pattern.every(cell => lit.includes(cell));
       update(matches ? '검수 카드와 빛무늬가 겹쳐요.' : '투사면과 검수 카드에서 같은 칸에 빛이 들어오는지 보세요.',
-        [shift.valueAsNumber, turns]);
+        [position, turns]);
     }
 
     shift.addEventListener('input', render);
+    steps.forEach(button => button.addEventListener('click', () => {
+      shift.stepUp(Number(button.dataset.opticsStep));
+      render();
+    }));
     turn.addEventListener('click', () => { turns = (turns + 1) % 4; render(); });
     output.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0) return;

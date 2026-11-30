@@ -140,7 +140,7 @@
 .theater-water-slider {
   box-sizing: border-box;
   width: 100%;
-  height: 2rem;
+  height: 2.75rem;
   margin: 0;
   accent-color: var(--water-cyan);
   cursor: ew-resize;
@@ -194,6 +194,7 @@
 }
 
 .theater-water-actions form { margin-inline-start: auto; }
+.theater-water-actions .solo-control { min-height: 44px; }
 .theater-water-actions .solo-control:disabled { opacity: .54; cursor: default; }
 
 [data-theater-water-active] .theater-art--electrical::after {

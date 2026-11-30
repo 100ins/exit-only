@@ -32,9 +32,21 @@
         </figure>
       </div>
       <div class="theater-optics-controls">
-        <label>필름 좌우 위치 <input type="range" min="0" max="2" value="0" data-optics-shift></label>
-        <button class="solo-control" type="button" data-optics-turn><span aria-hidden="true">↻</span> 90° 돌리기</button>
-        <output data-optics-direction aria-label="필름 회전각">0°</output>
+        <div class="theater-shift-control">
+          <div class="theater-shift-caption">
+            <label for="theater-optics-shift">필름 좌우 위치</label>
+            <output for="theater-optics-shift" data-optics-position>왼쪽</output>
+          </div>
+          <div class="theater-stepper">
+            <button class="solo-control" type="button" data-optics-step="-1" aria-label="필름을 왼쪽으로 한 칸">←</button>
+            <input id="theater-optics-shift" type="range" min="0" max="2" value="0" data-optics-shift>
+            <button class="solo-control" type="button" data-optics-step="1" aria-label="필름을 오른쪽으로 한 칸">→</button>
+          </div>
+        </div>
+        <div class="theater-optics-rotation">
+          <button class="solo-control" type="button" data-optics-turn><span aria-hidden="true">↻</span> 90° 돌리기</button>
+          <output data-optics-direction aria-label="필름 회전각">0°</output>
+        </div>
       </div>
     {% elif inspection.kind == 'align' %}
       <div class="inspection-bench" style="--inspection-piece-count: {{ inspection.pieces | length }}">

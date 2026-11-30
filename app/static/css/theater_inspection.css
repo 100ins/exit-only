@@ -239,7 +239,7 @@
   background: #2a2320;
 }
 
-.inspection-notebook summary { padding: 10px 14px; color: #ffe0a2; cursor: pointer; }
+.inspection-notebook summary { min-height: 44px; padding: 10px 14px; color: #ffe0a2; cursor: pointer; }
 .inspection-notebook summary:hover { background: #b5895821; }
 .inspection-notebook-heading { margin-left: 5px; }
 .inspection-notebook-heading > span { margin-left: 8px; color: #dcc6a7; font-size: .78rem; }

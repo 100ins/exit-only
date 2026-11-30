@@ -247,9 +247,16 @@
 .theater-light-grid [data-optics-shade] { background: #211b26; }
 .theater-light-output [data-lit="true"] { background: #f4cc85; box-shadow: 0 0 11px #f0b2577d; }
 .theater-light-reference [data-lit="true"] { background: #e7bb8a; }
-.theater-optics-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
-.theater-optics-controls label { flex: 1 0 145px; display: grid; gap: 4px; font-size: 14px; }
-.theater-optics-controls output { color: #f2cf9e; font-variant-numeric: tabular-nums; min-width: 39px; }
+.theater-optics-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 7px 12px; }
+.theater-shift-control { flex: 1 1 13rem; min-width: 0; }
+.theater-shift-caption { display: flex; justify-content: space-between; gap: 5px 10px; color: #eadacb; font-size: .86rem; }
+.theater-shift-caption output, .theater-optics-rotation output { color: #f2cf9e; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.theater-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px; margin-top: 4px; }
+.theater-stepper .solo-control { justify-content: center; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.theater-stepper input { width: 100%; min-width: 0; min-height: 44px; margin: 0; accent-color: #e5bb8d; }
+.theater-optics-rotation { display: flex; align-items: center; gap: 8px; }
+.theater-optics-rotation .solo-control, .theater-recording-controls > button { min-height: 44px; }
+.theater-optics-rotation output { min-width: 3ch; }
 
 .theater-balance { display: grid; gap: 10px; }
 .theater-balance-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -259,11 +266,11 @@
 .theater-balance-stage { position: relative; min-height: 64px; margin: 4px 5%; }
 .theater-balance-stage i { position: absolute; inset: 23px 7% auto; height: 10px; border: 1px solid #b49a83; border-radius: 4px; background: linear-gradient(180deg, #bc987c, #5d4949); transform: rotate(var(--balance-tilt, 0deg)); transition: transform .19s ease; }
 .theater-balance-stage span { position: absolute; bottom: 5px; left: calc(50% - 16px); border: 16px solid transparent; border-bottom: 28px solid #877076; }
-.theater-weight-rack { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 7px; }
+.theater-weight-rack { display: grid; grid-template-columns: repeat(auto-fit, minmax(77px, 1fr)); gap: 7px; }
 .theater-weight-rack label { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 5px; border: 1px solid #67515f; background: #211a24; border-radius: 5px; }
 .theater-weight-icon { min-width: 32px; padding: 6px 3px 3px; border: 1px solid #9d827c; border-radius: 8px 8px 3px 3px; color: #f0d5bd; background: linear-gradient(145deg, #66545d, #302731); text-align: center; font-weight: 800; }
 .theater-weight-icon small { font-size: 10px; }
-.theater-weight-rack select { width: 100%; padding: 4px 0; color: #f0e4da; background: #302631; border: 1px solid #715a65; border-radius: 4px; font: inherit; font-size: 12px; }
+.theater-weight-rack select { width: 100%; min-height: 44px; padding: 4px; color: #f0e4da; background: #302631; border: 1px solid #715a65; border-radius: 4px; font: inherit; font-size: .83rem; }
 .theater-weight-rack label[data-weight-place="1"] { border-color: #b38e79; }
 .theater-weight-rack label[data-weight-place="2"] { border-color: #759f99; }
 .theater-recordings { display: grid; gap: 12px; }
@@ -274,7 +281,7 @@
 .theater-tapes { display: grid; gap: 7px; padding: 10px; border: 1px solid #675463; border-radius: 7px; background: #17131d; }
 .theater-tape-heading { display: flex; justify-content: space-between; align-items: center; gap: 7px; margin-bottom: 5px; }
 .theater-tape-heading h3 { font-size: 14px; }
-.theater-tape-heading .solo-control { min-height: 31px; padding: 4px 9px; font-size: 12px; }
+.theater-tape-heading .solo-control { min-height: 44px; padding: 4px 12px; font-size: .83rem; }
 .theater-wave, .theater-wave-scale { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); }
 .theater-wave {
   align-items: center;
@@ -292,9 +299,6 @@
 .theater-recording-key i { height: 12px; }
 .theater-wave-scale { color: #c8b5c5; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
 .theater-recording-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 7px 13px; }
-.theater-recording-controls label { display: grid; flex: 1 0 170px; gap: 5px; color: #ddccd3; font-size: 13px; }
-.theater-recording-controls label span { display: flex; justify-content: space-between; gap: 5px; }
-.theater-recording-controls input, .theater-optics-controls input { accent-color: #e5bb8d; }
 .theater-recording-open { display: grid; gap: 13px; }
 .theater-recording-open audio { width: min(100%, 340px); height: 39px; }
 
