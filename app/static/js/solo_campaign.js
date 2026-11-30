@@ -1,10 +1,18 @@
-const soloCampaign = document.querySelector("[data-solo-campaign]");
+const soloCampaign = document.querySelector("[data-solo-campaign]:not(.solo-campaign-theater)");
+const assistantSessions = new Map();
+let assistantRun;
 
-if (soloCampaign) {
-  keepCampaignFocus(soloCampaign);
-  bindCampaignKeypad(soloCampaign);
-  bindTheaterAssistant(soloCampaign);
+function mountCampaignControls(campaign, signal) {
+  const run = campaign.dataset.theaterStart;
+  if (run !== assistantRun) assistantSessions.clear();
+  assistantRun = run;
+  keepCampaignFocus(campaign);
+  bindCampaignKeypad(campaign);
+  bindTheaterAssistant(campaign, signal);
 }
+
+if (soloCampaign) mountCampaignControls(soloCampaign);
+document.addEventListener("theater:mount", ({detail: {campaign, signal}}) => mountCampaignControls(campaign, signal));
 
 function keepCampaignFocus(campaign) {
   const storageKey = "night-archive:solo-focus:" + window.location.pathname;
@@ -39,7 +47,8 @@ function keepCampaignFocus(campaign) {
     case "inspect":
     case "recover_evidence":
       if (/^\d+$/.test(target || "")) {
-        focusTarget = document.getElementById("solo-evidence-" + target);
+        focusTarget = campaign.querySelector("[data-inspection-error], #theater-inspection-title") ||
+          document.getElementById("solo-evidence-" + target);
       }
       break;
     case "close_inspection":
@@ -111,7 +120,7 @@ function bindCampaignKeypad(campaign) {
   });
 }
 
-function bindTheaterAssistant(campaign) {
+function bindTheaterAssistant(campaign, signal) {
   const form = campaign.querySelector("[data-theater-assistant-form]");
   if (!form || !window.fetch) return;
   const button = form.querySelector('button[type="submit"]');
@@ -123,20 +132,60 @@ function bindTheaterAssistant(campaign) {
   const error = campaign.querySelector("#theater-assistant-error");
   const inspectionValue = campaign.querySelector('[data-inspection-form] [name="value"]');
   const recordingShift = campaign.querySelector("[data-recording-shift]");
+  const details = form.closest("details");
+  const context = JSON.stringify([
+    campaign.dataset.soloStage,
+    campaign.querySelector("#theater-room-title")?.textContent,
+    campaign.querySelector("[data-theater-inspection]")?.dataset.inspectionKind,
+    campaign.dataset.theaterBoard,
+  ]);
+  const shared = assistantSessions.get(context) || {pending: false, result: null, draft: input.value, open: details.open};
+  assistantSessions.set(context, shared);
+  input.value = shared.draft;
+  details.open = shared.open;
+
+  function render(clearedQuestion) {
+    button.disabled = shared.pending;
+    if (shared.pending) {
+      answer.hidden = true;
+      error.hidden = true;
+      status.dataset.state = "pending";
+      status.textContent = "답변 대기 중";
+    } else if (shared.result) {
+      const {answered, result} = shared.result;
+      if (answered) {
+        question.textContent = result.question;
+        reply.textContent = result.answer;
+        if (input.value === clearedQuestion) input.value = "";
+      } else {
+        error.textContent = typeof result?.error === "string" ? result.error :
+          "AI 답변을 받아오지 못했어요. 질문을 다시 보내 주세요.";
+      }
+      answer.hidden = !answered;
+      error.hidden = answered;
+      status.dataset.state = answered ? "ready" : "error";
+      status.textContent = answered ? "답변 도착" : "응답 실패";
+    }
+  }
+
+  shared.render = render;
+  signal?.addEventListener("abort", () => {
+    shared.draft = input.value;
+    shared.open = details.open;
+    shared.render = null;
+  }, {once: true});
+  render();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (button.disabled) return;
+    if (shared.pending) return;
 
     const controls = inspectionValue || recordingShift;
     if (controls) form.elements.namedItem("draft").value = controls.value;
     const body = new FormData(form);
-    button.disabled = true;
+    shared.pending = true;
     answer.scrollTop = 0;
-    answer.hidden = true;
-    error.hidden = true;
-    status.dataset.state = "pending";
-    status.textContent = "답변 대기 중";
+    render();
 
     let result;
     let answered = false;
@@ -152,19 +201,10 @@ function bindTheaterAssistant(campaign) {
       // A network failure or an unreadable response uses the same recovery message.
     }
 
-    if (answered) {
-      question.textContent = result.question;
-      reply.textContent = result.answer;
-      answer.hidden = false;
-      if (input.value === body.get("question")) input.value = "";
-    } else {
-      error.textContent = typeof result?.error === "string" ? result.error :
-        "AI 답변을 받아오지 못했어요. 질문을 다시 보내 주세요.";
-      error.hidden = false;
-    }
-
-    button.disabled = false;
-    status.dataset.state = answered ? "ready" : "error";
-    status.textContent = answered ? "답변 도착" : "응답 실패";
+    const clearedQuestion = answered ? body.get("question") : undefined;
+    if (shared.draft === clearedQuestion) shared.draft = "";
+    shared.pending = false;
+    shared.result = {answered, result};
+    shared.render?.(clearedQuestion);
   });
 }

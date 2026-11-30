@@ -1,20 +1,12 @@
 {% set inspection = theater_inspection %}
-<dialog class="theater-inspection" id="theater-inspection" open data-theater-inspection
-        data-inspection-kind="{{ inspection.kind }}"
-        data-inspection-locked="{{ 'true' if inspection.locked else 'false' }}"
-        data-inspection-draft='{{ inspection.draft | default([]) | tojson }}'
-        aria-labelledby="theater-inspection-title" aria-describedby="theater-inspection-lead">
+<section class="theater-inspection" id="theater-inspection" data-theater-inspection
+         data-inspection-kind="{{ inspection.kind }}"
+         data-inspection-locked="{{ 'true' if inspection.locked else 'false' }}"
+         data-inspection-draft='{{ inspection.draft | default([]) | tojson }}'
+         aria-labelledby="theater-inspection-title" aria-describedby="theater-inspection-lead">
   <header class="inspection-header">
-    <div>
-      <h2 id="theater-inspection-title" tabindex="-1" autofocus>{{ inspection.title }}</h2>
-      <p id="theater-inspection-lead">{{ inspection.lead }}</p>
-    </div>
-    <form method="post" action="{{ url_for('story_room.act') }}" data-inspection-close>
-      {{ stage_field() }}
-      <input type="hidden" name="action" value="close_inspection">
-      <input type="hidden" name="target" value="{{ inspection.index }}">
-      <button class="solo-control" type="submit">조사 닫기 <span aria-hidden="true">×</span></button>
-    </form>
+    <h3 id="theater-inspection-title" tabindex="-1">{{ inspection.title }}</h3>
+    <p id="theater-inspection-lead">{{ inspection.lead }}</p>
   </header>
 
   <form class="inspection-form" method="post" action="{{ url_for('story_room.act') }}" data-inspection-form>
@@ -126,7 +118,7 @@
 
     <footer class="inspection-footer">
       <div>
-        {% if inspection.error %}<p class="inspection-error" role="alert" data-inspection-error>{{ inspection.error }}</p>{% endif %}
+        {% if inspection.error %}<p class="inspection-error" role="alert" tabindex="-1" data-inspection-error>{{ inspection.error }}</p>{% endif %}
         <p class="inspection-status" role="status" data-inspection-status></p>
         <noscript><p>소품을 조작하려면 자바스크립트를 켜 주세요.</p></noscript>
       </div>
@@ -135,5 +127,4 @@
       </button>
     </footer>
   </form>
-  {% if assistant_available %}{% include "theater_assistant.html" %}{% endif %}
-</dialog>
+</section>

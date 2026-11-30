@@ -52,9 +52,9 @@ class FixedTheaterTest(unittest.TestCase):
     def collect_records(self, stage, indices):
         for index in indices:
             self.record_room(index)
-            close_up = self.action(stage, "inspect", target=index)
+            room = self.client.get("/story-room/play").get_data(as_text=True)
             kind = inspection_for(stage, index)["kind"]
-            self.assertIn(f'data-inspection-kind="{kind}"', close_up)
+            self.assertIn(f'data-inspection-kind="{kind}"', room)
             response = self.recover(stage, index)
             self.assertIn(f'id="solo-evidence-{index}"', response)
 
@@ -101,9 +101,9 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertIn('data-solo-solved="false"', early)
         self.assertNotIn('data-socket="4"', early)
         self.record_room(2)
-        close_up = self.action(0, "inspect", target="2")
-        self.assertIn('data-inspection-kind="weights"', close_up)
-        self.assertNotIn('data-socket="4"', close_up)
+        wing = self.client.get("/story-room/play").get_data(as_text=True)
+        self.assertIn('data-inspection-kind="weights"', wing)
+        self.assertNotIn('data-socket="4"', wing)
         self.recover(0, 2)
         self.action(0, "walk", target="booth")
         panel = self.action(0, "open")
@@ -134,18 +134,15 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertIn('3 / 3', finale)
         self.assertRegex(finale, r'data-theater-finish="\d+"')
 
-    def test_inspection_requires_opening_and_solving_the_selected_prop(self):
+    def test_inline_inspection_requires_solving_the_prop_in_the_current_room(self):
         opening = self.start()
         record = self.game["scenes"][0]["objects"][0]
         record_row = escape(record["rows"][0])
+        self.assertIn("data-room-inspection", opening)
+        self.assertIn('data-inspection-kind="optics"', opening)
+        self.assertNotIn("<dialog", opening)
         self.assertNotIn(record_row, opening)
-        self.assertNotIn('id="solo-evidence-0"', self.recover(0, 0))
-
-        close_up = self.action(0, "inspect", target=0)
-        self.assertIn('data-inspection-kind="optics"', close_up)
-        self.assertNotIn(record_row, close_up)
-        self.assertNotIn('"answer":', close_up)
-        self.assertNotIn('id="solo-evidence-0"', close_up)
+        self.assertNotIn('"answer":', opening)
         self.assertNotIn('id="solo-evidence-1"', self.recover(0, 1))
         self.assertNotIn('id="solo-evidence-0"',
                          self.action(1, "recover_evidence", target=0, value="[100]"))
@@ -157,11 +154,11 @@ class FixedTheaterTest(unittest.TestCase):
                 self.assertIn('data-inspection-error', wrong)
                 self.assertNotIn(record_row, wrong)
 
-        closed = self.action(0, "close_inspection", target=0)
-        self.assertNotIn('data-inspection-kind=', closed)
-        self.assertNotIn(record_row, closed)
+        props = self.action(0, "walk", target="props")
+        self.assertIn('data-inspection-kind="align"', props)
+        self.assertNotIn('data-inspection-kind="optics"', props)
         self.assertNotIn(record_row, self.recover(0, 0))
-        self.action(0, "inspect", target=0)
+        self.action(0, "walk", target="house")
         recovered = self.recover(0, 0)
         self.assertNotIn('data-inspection-kind=', recovered)
         self.assertIn('id="solo-evidence-0"', recovered)
@@ -174,9 +171,9 @@ class FixedTheaterTest(unittest.TestCase):
 
         def open_hoist():
             self.record_room(2)
-            page = self.action(0, "inspect", target=2)
+            page = self.client.get("/story-room/play").get_data(as_text=True)
             self.assertIn('data-inspection-kind="weights"', page)
-            return page.split('id="theater-inspection"', 1)[1].split("</dialog>", 1)[0]
+            return page.split('id="theater-inspection"', 1)[1].split("</section>", 1)[0]
 
         with patch("app.ai.theater_hint._request_json") as gemini:
             unopened_records = open_hoist()
@@ -188,7 +185,6 @@ class FixedTheaterTest(unittest.TestCase):
             self.assertIn('data-inspection-error', blocked)
             self.assertNotIn('id="solo-evidence-2"', blocked)
 
-            self.action(0, "close_inspection", target=2)
             self.collect_records(0, (0,))
             one_record = open_hoist()
             self.assertIn(optics_clue, one_record)
@@ -197,7 +193,6 @@ class FixedTheaterTest(unittest.TestCase):
             self.assertIn('data-inspection-error', blocked)
             self.assertNotIn('id="solo-evidence-2"', blocked)
 
-            self.action(0, "close_inspection", target=2)
             self.collect_records(0, (1,))
             both_records = open_hoist()
             self.assertIn(optics_clue, both_records)
@@ -274,6 +269,40 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertIn(f'{self.hint_text(1, "water_safe")} {self.hint_text(1, "water_pin")}', response)
         self.assertEqual(sent["play_context"]["inspected_records"], [])
         self.assertTrue(sent["play_context"]["panel_open"])
+
+    def test_vague_question_stays_on_the_visible_inspection(self):
+        self.start()
+        for reply in (provider_reply("patch_search"), provider_reply()):
+            with self.subTest(reply=reply):
+                with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
+                    response = self.post("/theater/ask", stage="0", question="이거 어떻게 풀어?",
+                                         draft="[1,0]")
+                    gemini.assert_called_once()
+                    sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
+                self.assertEqual(sent["play_context"]["active_device"], "객석 검광기")
+                self.assertEqual(sent["play_context"]["current_setup"], {"positions": [1, 0]})
+                self.assertEqual(sent["play_context"]["current_device_topics"], ["optics_pattern"])
+                self.assertIn(self.hint_text(0, "optics_pattern"), response)
+                self.assertNotIn(self.hint_text(0, "patch_search"), response)
+
+    def test_vague_question_points_to_locked_hoist_records_and_water_controls(self):
+        self.start()
+        self.record_room(2)
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("weight_arms")) as gemini:
+            response = self.post("/theater/ask", stage="0", question="힌트 좀 줘")
+            gemini.assert_called_once()
+        self.assertIn(self.hint_text(0, "weight_access"), response)
+
+        self.restore_power()
+        self.action(0, "match_recordings", value="-3")
+        self.action(0, "next")
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply("water_capacity")) as gemini:
+            response = self.post("/theater/ask", stage="1", question="이걸 어떻게 풀어?")
+            gemini.assert_called_once()
+            sent = json.loads(gemini.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertEqual(sent["play_context"]["active_device"], "셔터 비상 배전반")
+        self.assertEqual(sent["play_context"]["current_device_topics"][0], "water_start")
+        self.assertIn(self.hint_text(1, "water_start"), response)
 
     def test_background_answers_do_not_replace_the_campaign_cookie(self):
         self.advance_to_water()

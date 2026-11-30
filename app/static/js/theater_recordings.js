@@ -1,5 +1,5 @@
-(() => {
-  const board = document.querySelector('[data-theater-recordings]');
+function mountTheaterRecordings(campaign, signal) {
+  const board = campaign.querySelector('[data-theater-recordings]');
   const shift = board?.querySelector('[data-recording-shift]');
   if (!shift) return;
 
@@ -99,6 +99,12 @@
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => play(button, index));
   });
-  window.addEventListener('pagehide', stopPlayback);
+  window.addEventListener('pagehide', stopPlayback, {signal});
+  signal.addEventListener('abort', () => {
+    stopPlayback();
+    audio?.close().catch(() => {});
+  }, {once: true});
   render();
-})();
+}
+
+document.addEventListener('theater:mount', ({detail: {campaign, signal}}) => mountTheaterRecordings(campaign, signal));

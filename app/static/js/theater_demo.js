@@ -1,8 +1,19 @@
 (() => {
-  const campaign = document.querySelector(".solo-campaign-theater[data-solo-campaign]");
+  const campaignSelector = ".solo-campaign-theater[data-solo-campaign]";
+  let campaign = document.querySelector(campaignSelector);
   if (!campaign) return;
 
+  const page = document.documentElement;
   const storagePrefix = "night-archive:theater-demo:";
+  let controls;
+  let actionPending = false;
+  let fullscreen = document.fullscreenElement === page;
+  let fullscreenMode = readPreference("presentation") === "on" || fullscreen;
+  let optedIn = readPreference("sound") === "on";
+  let audio;
+  let master;
+  let ambience;
+  let ambienceStage;
 
   function readPreference(name) {
     try {
@@ -26,7 +37,7 @@
     button.setAttribute("aria-pressed", String(active));
   }
 
-  function mountClock() {
+  function mountClock(signal) {
     const output = campaign.querySelector("[data-theater-clock]");
     const start = Number(campaign.dataset.theaterStart);
     if (!output || !Number.isFinite(start) || start <= 0) return;
@@ -43,62 +54,110 @@
     }
 
     update();
-    if (!finished && campaign.dataset.soloFinished !== "true") window.setInterval(update, 1000);
+    if (!finished && campaign.dataset.soloFinished !== "true") {
+      const timer = window.setInterval(update, 1000);
+      signal.addEventListener("abort", () => window.clearInterval(timer), {once: true});
+    }
   }
 
-  function mountPresentation() {
-    const page = document.documentElement;
+  function updateFullscreen() {
+    page.classList.toggle("theater-presentation", fullscreenMode);
     const button = campaign.querySelector("[data-theater-fullscreen]");
-    let lastSubmit = -Infinity;
-    let wasFullscreen = false;
-    let active = readPreference("presentation") === "on";
-    if (button) button.hidden = false;
-
-    function update() {
-      page.classList.toggle("theater-presentation", active);
-      if (button) labelButton(button, active ? "시연 화면 닫기" : "시연 화면", active);
+    if (button) {
+      button.hidden = false;
+      labelButton(button, fullscreenMode ? "전체 화면 닫기" : "전체 화면", fullscreenMode);
     }
+  }
 
-    function setActive(next) {
-      active = next;
-      savePreference("presentation", active ? "on" : "off");
-      update();
-    }
+  function setFullscreenMode(active) {
+    fullscreenMode = active;
+    savePreference("presentation", active ? "on" : "off");
+    updateFullscreen();
+  }
 
-    function closePresentation() {
-      setActive(false);
-      if (document.fullscreenElement === page) document.exitFullscreen?.().catch(() => {});
-    }
+  function closeFullscreen() {
+    setFullscreenMode(false);
+    if (document.fullscreenElement === page) document.exitFullscreen?.().catch(() => {});
+  }
 
-    button?.addEventListener("click", () => {
-      if (active) {
-        closePresentation();
-        return;
-      }
-      setActive(true);
-      if (!document.fullscreenElement && document.fullscreenEnabled) {
-        // The CSS presentation view stays available in embedded browsers.
-        page.requestFullscreen?.().catch(() => {});
+  function bindFullscreen() {
+    document.addEventListener("click", event => {
+      const button = event.target.closest?.("[data-theater-fullscreen]");
+      if (!button || !campaign.contains(button)) return;
+      if (fullscreenMode) {
+        closeFullscreen();
+      } else {
+        setFullscreenMode(true);
+        if (!document.fullscreenElement && document.fullscreenEnabled) {
+          // Keep the game expanded in browsers that block native fullscreen.
+          page.requestFullscreen?.().catch(() => {});
+        }
       }
     });
 
     document.addEventListener("keydown", event => {
-      if (active && event.key === "Escape" && !event.defaultPrevented) closePresentation();
-    });
-
-    campaign.addEventListener("submit", event => {
-      if (!event.defaultPrevented) lastSubmit = performance.now();
+      if (fullscreenMode && !fullscreen && event.key === "Escape" && !event.defaultPrevented) closeFullscreen();
     });
 
     document.addEventListener("fullscreenchange", () => {
       const entered = document.fullscreenElement === page;
-      if (wasFullscreen && !entered && !document.hidden && performance.now() - lastSubmit > 3000) {
-        setActive(false);
-      }
-      wasFullscreen = entered;
+      if (entered !== fullscreen) setFullscreenMode(entered);
+      fullscreen = entered;
     });
+  }
 
-    update();
+  function actionError(source) {
+    let message = campaign.querySelector("[data-theater-action-error]");
+    if (!message) {
+      message = document.createElement("p");
+      message.className = "solo-feedback theater-action-error";
+      message.setAttribute("role", "alert");
+      message.setAttribute("data-theater-action-error", "");
+      message.tabIndex = -1;
+    }
+    message.textContent = "조작 결과를 불러오지 못했어요. 페이지를 새로 고쳐 현재 장면을 확인해 주세요.";
+    const actions = source.closest(".theater-map, .theater-inspection, .solo-device, .theater-room");
+    if (source === campaign) campaign.prepend(message);
+    else (actions || source).after(message);
+    message.focus();
+  }
+
+  async function replaceCampaign(event) {
+    const form = event.target;
+    if (event.defaultPrevented || form.method !== "post" || !campaign.contains(form)) return;
+    const action = new URL(form.action);
+    const routes = [campaign.dataset.theaterActionUrl, campaign.dataset.theaterStartUrl];
+    if (action.origin !== window.location.origin || !routes.includes(action.pathname)) return;
+    event.preventDefault();
+    if (actionPending) return;
+
+    const body = new FormData(form);
+    const submitter = event.submitter;
+    if (submitter?.name) body.append(submitter.name, submitter.value);
+    actionPending = true;
+    campaign.setAttribute("aria-busy", "true");
+    campaign.querySelector("[data-theater-action-error]")?.remove();
+    try {
+      const response = await fetch(action, {method: "POST", body, cache: "no-store"});
+      if (!response.ok || new URL(response.url).origin !== window.location.origin) {
+        throw new Error("Could not load the next game scene");
+      }
+      const nextPage = new DOMParser().parseFromString(await response.text(), "text/html");
+      const nextCampaign = nextPage.querySelector(campaignSelector);
+      if (!nextCampaign) throw new Error("The next game scene was missing");
+
+      controls.abort();
+      const mounted = document.importNode(nextCampaign, true);
+      campaign.replaceWith(mounted);
+      campaign = mounted;
+      document.title = nextPage.title;
+      mountCampaign();
+    } catch {
+      actionError(form.isConnected ? form : campaign);
+    } finally {
+      actionPending = false;
+      campaign.removeAttribute("aria-busy");
+    }
   }
 
   function playAmbience(audio, master, stage) {
@@ -111,8 +170,9 @@
       hum.frequency.value = 60;
       roomTone.gain.value = 0.045;
       hum.connect(roomTone);
+      hum.addEventListener("ended", () => roomTone.disconnect(), {once: true});
       hum.start();
-      return;
+      return hum;
     }
 
     const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * 3), audio.sampleRate);
@@ -128,7 +188,12 @@
     rain.loop = true;
     rain.connect(filter);
     filter.connect(roomTone);
+    rain.addEventListener("ended", () => {
+      filter.disconnect();
+      roomTone.disconnect();
+    }, {once: true});
     rain.start();
+    return rain;
   }
 
   function playCue(audio, master, notes) {
@@ -149,7 +214,7 @@
     });
   }
 
-  function mountSound() {
+  function mountSound(signal) {
     const button = campaign.querySelector("[data-theater-sound]");
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!button || !Audio) return;
@@ -160,20 +225,21 @@
     const completed = campaign.dataset.soloSolved === "true";
     const cue = escaped ? "escape" : completed ? `stage-${stage}` : "";
     const cueKey = `${campaign.dataset.theaterStart || "untimed"}:${cue}`;
-    let optedIn = readPreference("sound") === "on";
-    let audio;
-    let master;
-    let ambienceStarted = false;
     let cuePlayed = false;
 
     function update() {
+      if (signal.aborted) return;
       const active = optedIn && audio?.state === "running";
       labelButton(button, active ? "소리 끄기" : optedIn ? "소리 다시 켜기" : "소리 켜기", active);
-      if (!active) return;
 
-      if (!escaped && !ambienceStarted) {
-        playAmbience(audio, master, stage);
-        ambienceStarted = true;
+      if (ambience && (escaped || stage !== ambienceStage)) {
+        ambience.stop();
+        ambience = null;
+      }
+      if (!active) return;
+      if (!escaped && !ambience) {
+        ambience = playAmbience(audio, master, stage);
+        ambienceStage = stage;
       }
       if (cue && !cuePlayed && readPreference("last-cue") !== cueKey) {
         cuePlayed = true;
@@ -189,7 +255,7 @@
           audio = new Audio();
           master = audio.createGain();
           master.connect(audio.destination);
-          audio.addEventListener("statechange", update);
+          audio.addEventListener("statechange", update, {signal});
         }
         master.gain.value = 1;
         if (audio.state === "running") update();
@@ -220,13 +286,23 @@
 
     campaign.addEventListener("pointerdown", resumeAfterGesture);
     campaign.addEventListener("keydown", resumeAfterGesture);
-    window.addEventListener("pagehide", () => audio?.suspend().catch(() => {}));
-    window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
+    audio?.addEventListener("statechange", update, {signal});
+    window.addEventListener("pagehide", () => audio?.suspend().catch(() => {}), {signal});
+    window.addEventListener("pageshow", event => { if (event.persisted) resume(); }, {signal});
     update();
     resume();
   }
 
-  mountClock();
-  mountPresentation();
-  mountSound();
+  function mountCampaign() {
+    controls = new AbortController();
+    const {signal} = controls;
+    mountClock(signal);
+    updateFullscreen();
+    mountSound(signal);
+    document.dispatchEvent(new CustomEvent("theater:mount", {detail: {campaign, signal}}));
+  }
+
+  bindFullscreen();
+  if (window.fetch) document.addEventListener("submit", replaceCampaign);
+  mountCampaign();
 })();

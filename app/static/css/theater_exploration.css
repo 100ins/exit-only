@@ -266,8 +266,6 @@
 .theater-weight-rack select { width: 100%; padding: 4px 0; color: #f0e4da; background: #302631; border: 1px solid #715a65; border-radius: 4px; font: inherit; font-size: 12px; }
 .theater-weight-rack label[data-weight-place="1"] { border-color: #b38e79; }
 .theater-weight-rack label[data-weight-place="2"] { border-color: #759f99; }
-.theater-inspection .theater-assistant { max-width: none; }
-
 .theater-recordings { display: grid; gap: 12px; }
 .theater-recording-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 7px; }
 .theater-recording-power { margin: 0; }

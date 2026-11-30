@@ -293,6 +293,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.theater-presentation:fullscreen { overflow-y: auto; }
 .theater-presentation .solo-campaign-page :is(.site-header, .site-footer) { display: none; }
 .theater-presentation .solo-campaign-theater { min-height: 100svh; }
 .theater-presentation .solo-campaign-theater .solo-shell { padding-top: 12px; }

@@ -15,7 +15,8 @@ from ..ai.theater_hint import choose_hint_topics
 from ..game.fixed_theater import FIXED_REFERENCE, fixed_theater
 from ..game.solo_campaign import compile_story_room
 from ..game.story_mechanics import mechanism_for, operate_mechanism, trace_circuit
-from ..game.theater_inspection import inspection_for, inspection_position, read_inspection_position
+from ..game.theater_inspection import (inspection_for, inspection_position, read_inspection_position,
+                                      visible_inspection_index)
 from ..game.theater_layout import (DIRECTOR_RECORDING, RECORDINGS, RECORDING_SHIFT_LIMIT, ROOMS,
                                    match_recordings, recording_offset, theater_layout, theater_location, walk_theater)
 from .solo import advance_campaign, new_stage, render_campaign
@@ -31,6 +32,12 @@ MECHANISM_ACTIONS = {"story_patch", "story_route", "story_water", "story_latch"}
 CAMPAIGN_ACTIONS = {"inspect", "open", "hint", "next"}
 ASSISTANT_ERROR = "theater-assistant-error"
 QUESTION_LIMIT = 180
+GENERAL_HELP_QUESTIONS = frozenset({
+    "어떻게풀어", "어떻게풀어요", "어떻게풀지", "어떻게풀어야돼", "어떻게풀어야해",
+    "어떻게풀어야돼요", "어떻게푸는거야", "어떻게푸나요", "어떻게해", "어떻게해야돼",
+    "어떻게조작해", "어디부터봐", "뭐부터해", "뭐부터해야해", "힌트", "힌트줘", "힌트좀줘",
+    "힌트주세요", "힌트좀주세요", "도와줘", "모르겠어",
+})
 INSPECTION_ACTIONS = {"inspect", "recover_evidence", "close_inspection"}
 INSPECTION_ERROR = "theater-inspection-error"
 
@@ -203,24 +210,23 @@ def play_room():
         layout.update(recordings=RECORDINGS, recording_shift=RECORDING_SHIFT_LIMIT,
                       director_recording=DIRECTOR_RECORDING if state.get("theater_sound_open") else "")
     investigation = None
-    if fixed_room and state and not state["solved"] and not state["finished"] and "active_inspection" in state:
-        index = state["active_inspection"]
+    index = visible_inspection_index(state) if layout else None
+    if index is not None:
         definition = inspection_for(state["stage"], index)
-        if definition and layout and layout["room"].get("object") == index:
-            errors = get_flashed_messages(category_filter=[INSPECTION_ERROR])
-            investigation = {name: item for name, item in definition.items() if name not in ("answer", "requires")}
-            draft = state.get("inspection_draft", [])
-            investigation.update(index=index, draft=draft if inspection_position(definition, draft) else [],
-                                 error=errors[-1] if errors else "")
-            if definition.get("requires"):
-                objects = game["scenes"][state["stage"]]["objects"]
-                inspected = set(state["inspected"])
-                investigation["prerequisites"] = [
-                    {"label": objects[required]["label"], "recovered": required in inspected,
-                     "rows": objects[required]["rows"] if required in inspected else []}
-                    for required in definition["requires"]
-                ]
-                investigation["locked"] = not inspected.issuperset(definition["requires"])
+        errors = get_flashed_messages(category_filter=[INSPECTION_ERROR])
+        investigation = {name: item for name, item in definition.items() if name not in ("answer", "requires")}
+        draft = state.get("inspection_draft", [])
+        investigation.update(index=index, draft=draft if inspection_position(definition, draft) else [],
+                             error=errors[-1] if errors else "")
+        if definition.get("requires"):
+            objects = game["scenes"][state["stage"]]["objects"]
+            inspected = set(state["inspected"])
+            investigation["prerequisites"] = [
+                {"label": objects[required]["label"], "recovered": required in inspected,
+                 "rows": objects[required]["rows"] if required in inspected else []}
+                for required in definition["requires"]
+            ]
+            investigation["locked"] = not inspected.issuperset(definition["requires"])
     return render_campaign(game, state, source, endpoint="story_room", room_look=architecture,
                            form_token=session[TOKEN], scene_image=scene_image, mechanism=mechanism,
                            fixed_room=fixed_room, assistant_available=assistant_available,
@@ -269,8 +275,12 @@ def assistant_draft(raw, mechanism):
 
 
 def assistant_context(scene, state, mechanism):
+    location = theater_location(state) if state["stage"] == 0 else None
+    panel_open = mechanism["kind"] == "water" or (
+        location == "booth" and not state.get("theater_power") and state["panel"]
+    )
     options = mechanism.get("options", ())
-    public_setup = state.get("assistant_draft", state.get("mechanism_attempt"))
+    public_setup = state.get("assistant_draft", state.get("mechanism_attempt")) if panel_open else None
     setup_summary = None
     if public_setup is not None and mechanism["kind"] == "patch":
         setup_summary = {"connected_cables": [options[index] if index is not None else None for index in public_setup]}
@@ -278,25 +288,28 @@ def assistant_context(scene, state, mechanism):
         powered = trace_circuit(mechanism, public_setup)
         setup_summary = {"powered_outputs": [options[index] for index in sorted(powered)]}
     context = {
-        "scene": scene["title"], "goal": scene["goal"], "device": scene["puzzle"]["device"],
+        "scene": scene["title"], "goal": scene["goal"],
         "known_objects": [item["label"] for item in scene["objects"]],
         "inspected_records": [
             {key: scene["objects"][index][key] for key in ("label", "observation", "rows")}
             for index in state["inspected"]
         ],
-        "panel_open": mechanism["kind"] == "water" or state["panel"],
-        "submitted_wrong_attempt": "mechanism_attempt" in state,
+        "panel_open": panel_open,
+        "submitted_wrong_attempt": panel_open and "mechanism_attempt" in state,
         "current_setup": setup_summary,
     }
-    if state["stage"] == 0:
-        location = theater_location(state)
-        active = state.get("active_inspection")
+    if mechanism["kind"] == "water":
+        context.update(location=scene["title"], active_device=scene["puzzle"]["device"])
+    if location is not None:
+        active = visible_inspection_index(state)
         inspection = inspection_for(0, active)
         context.update(location=ROOMS[location]["name"], power_restored=state.get("theater_power", False))
-        if inspection and ROOMS[location].get("object") == active:
+        if inspection:
             context.update(active_device=inspection["title"], current_setup=state.get("assistant_controls"))
         elif location == "sound":
             context.update(active_device="두 녹음의 동기화 장치", current_setup=state.get("assistant_controls"))
+        elif location == "booth" and not state.get("theater_power"):
+            context["active_device"] = scene["puzzle"]["device"]
     return context
 
 
@@ -311,14 +324,9 @@ def inspect_theater_object(state, action, target, value):
     definition = inspection_for(state["stage"], index)
     if not definition or index in state["inspected"]:
         return ""
-    if ROOMS[theater_location(state)].get("object") != index:
+    if visible_inspection_index(state) != index:
         return "그 소품이 있는 방으로 먼저 이동하세요."
     if action == "inspect":
-        if state.get("active_inspection") != index:
-            state.pop("inspection_draft", None)
-        state["active_inspection"] = index
-        return ""
-    if state.get("active_inspection") != index:
         return ""
     if not set(state["inspected"]).issuperset(definition.get("requires", ())):
         return "조사 수첩에 표시된 기록을 모두 복원한 뒤 다시 확인하세요."
@@ -340,19 +348,52 @@ def inspect_theater_object(state, action, target, value):
     return ""
 
 
+def asks_for_general_help(question):
+    compact = re.sub(r"[\s?!.,…]+", "", question)
+    compact = re.sub(r"^(?:이거(?:를)?|이걸|이건|이것을?|여기서|이장치를?|이퍼즐을?)", "", compact)
+    compact = re.sub(r"^어(?:케|캐)", "어떻게", compact)
+    return compact in GENERAL_HELP_QUESTIONS
+
+
+def current_device_topics(state, mechanism, topics):
+    if mechanism["kind"] == "water":
+        return [topic_id for topic_id in ("water_start", "water_pump", "water_pin", "water_interruption")
+                if topic_id in topics]
+    active = visible_inspection_index(state)
+    if active is not None:
+        if "weight_access" in topics:
+            return ["weight_access"]
+        return [topic_id for topic_id, topic in topics.items() if topic.get("inspection") == active]
+    location = theater_location(state)
+    if location == "booth" and not state.get("theater_power"):
+        return [topic_id for topic_id in topics if topic_id.startswith("patch_") and topic_id != "patch_search"]
+    return [topic_id for topic_id, topic in topics.items() if topic.get("room") == location]
+
+
 def theater_answer(question, scene, state, mechanism):
     if (not 2 <= len(question) <= QUESTION_LIMIT or any(
         unicodedata.category(char).startswith("C") and char not in "\n\t" for char in question
     )):
         raise StoryGenerationError(f"질문을 2~{QUESTION_LIMIT}자로 적어 주세요.", 422)
     inspected = set(state["inspected"])
+    active_inspection = visible_inspection_index(state)
     topics = {topic["id"]: topic for topic in scene["hint_topics"]
               if inspected.issuperset(topic["requires"])
-              and ("inspection" not in topic or topic["inspection"] == state.get("active_inspection"))
+              and ("missing_any" not in topic or not inspected.issuperset(topic["missing_any"]))
+              and ("inspection" not in topic or topic["inspection"] == active_inspection)
               and ("room" not in topic or topic["room"] == theater_location(state))
               and ("power" not in topic or topic["power"] == state.get("theater_power", False))
-              and (not topic.get("attempt_only") or "mechanism_attempt" in state)}
-    selected = choose_hint_topics(question, assistant_context(scene, state, mechanism), list(topics.values()))
+              and (not topic.get("attempt_only")
+                   or (theater_location(state) == "booth" and "mechanism_attempt" in state))}
+    context = assistant_context(scene, state, mechanism)
+    focused = current_device_topics(state, mechanism, topics) if asks_for_general_help(question) else []
+    if focused:
+        context["current_device_topics"] = focused
+    selected = choose_hint_topics(question, context, list(topics.values()))
+    if focused:
+        selected = [topic_id for topic_id in selected if topic_id in focused] or focused[:1]
+    if not selected:
+        raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
     return {
         "question": question,
         "answer": " ".join(topics[topic_id]["text"] for topic_id in selected),
@@ -375,17 +416,18 @@ def ask():
     # An answer may finish after a game action. Keep background requests from writing an older cookie.
     state = state.copy()
     mechanism = mechanism_for(scene["puzzle"])
-    board_open = state["panel"] and len(state["inspected"]) == len(scene["objects"])
+    board_open = (state["stage"] == 0 and theater_layout(state)["panel_here"] and state["panel"]
+                  and len(state["inspected"]) == len(scene["objects"]))
     raw_draft = request.form.get("draft", "")
     draft = assistant_draft(raw_draft, mechanism) if board_open else None
     if draft is not None:
         state["assistant_draft"] = draft
     if state["stage"] == 0:
         location = theater_location(state)
-        active = state.get("active_inspection")
+        active = visible_inspection_index(state)
         inspection = inspection_for(0, active)
-        if inspection and ROOMS[location].get("object") == active:
-            position = read_inspection_position(inspection, raw_draft)
+        if inspection:
+            position = read_inspection_position(inspection, raw_draft) if raw_draft else state.get("inspection_draft")
             if position is not None:
                 state["assistant_controls"] = {"positions": position}
         elif location == "sound" and state.get("theater_power"):

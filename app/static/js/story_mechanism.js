@@ -1,5 +1,5 @@
-(() => {
-  const panel = document.querySelector('[data-story-mechanism]');
+function mountStoryMechanism(campaign, signal) {
+  const panel = campaign?.querySelector('[data-story-mechanism]');
   if (!panel) return;
 
   const settings = JSON.parse(panel.querySelector('[data-mechanism-settings]').textContent);
@@ -7,7 +7,7 @@
   const submit = form.querySelector('[data-mechanism-submit]');
   const status = form.querySelector('[data-mechanism-status]');
   const reset = form.querySelector('[data-mechanism-reset]');
-  const assistantDraft = document.querySelector('[data-theater-assistant-form] [name=draft]');
+  const assistantDraft = campaign.querySelector('[data-theater-assistant-form] [name=draft]');
 
   function shareDraft(draft) {
     if (assistantDraft) assistantDraft.value = JSON.stringify(draft);
@@ -181,8 +181,8 @@
         render();
       }
     }
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', endDrag, {signal});
+    window.addEventListener('pointercancel', endDrag, {signal});
     sockets.forEach((socket, index) => {
       socket.addEventListener('click', () => {
         if (suppressClick) return;
@@ -205,8 +205,13 @@
         render();
       }
     });
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(board);
-    else window.addEventListener('resize', draw);
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(draw);
+      observer.observe(board);
+      signal?.addEventListener('abort', () => observer.disconnect(), {once: true});
+    } else {
+      window.addEventListener('resize', draw, {signal});
+    }
     render();
   }
 
@@ -336,7 +341,6 @@
     const [safetyOutput, lockOutput] = board.querySelectorAll('[data-latch-output]');
     const winch = board.querySelector('[data-shutter-winch]');
     const liftGauge = board.querySelector('[data-shutter-progress]');
-    const campaign = board.closest('[data-solo-campaign]');
     let lift = 0;
     let hold;
 
@@ -381,6 +385,7 @@
     safety.addEventListener('input', render);
     lock.addEventListener('input', render);
     if (winch) {
+      signal?.addEventListener('abort', stopWinding, {once: true});
       winch.addEventListener('click', wind);
       winch.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || winch.disabled) return;
@@ -397,4 +402,8 @@
 
   const mount = { patch: mountPatch, circuit: mountCircuit, latch: mountLatch };
   mount[settings.kind]();
-})();
+}
+
+document.addEventListener('theater:mount', ({detail: {campaign, signal}}) => mountStoryMechanism(campaign, signal));
+const storyMechanismCampaign = document.querySelector('[data-solo-campaign]:not(.solo-campaign-theater)');
+mountStoryMechanism(storyMechanismCampaign);

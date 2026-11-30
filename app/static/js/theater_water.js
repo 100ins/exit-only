@@ -1,7 +1,6 @@
-(() => {
-  const panel = document.querySelector("[data-theater-water]");
-  const campaign = panel?.closest("[data-solo-campaign]");
-  if (!campaign) return;
+function mountTheaterWater(campaign, signal) {
+  const panel = campaign?.querySelector("[data-theater-water]");
+  if (!panel) return;
 
   const settings = JSON.parse(panel.querySelector("[data-water-settings]").textContent);
   const elements = {};
@@ -204,11 +203,17 @@
   elements.form.addEventListener("submit", (event) => {
     if (!hasLatched()) event.preventDefault();
   });
-  window.addEventListener("pagehide", () => {
+  function pause() {
     stopTimer();
     save();
-  });
+  }
+  signal?.addEventListener("abort", pause, {once: true});
+  window.addEventListener("pagehide", pause, {signal});
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) render();
-  });
-})();
+  }, {signal});
+}
+
+document.addEventListener("theater:mount", ({detail: {campaign, signal}}) => mountTheaterWater(campaign, signal));
+const waterCampaign = document.querySelector("[data-solo-campaign]:not(.solo-campaign-theater)");
+mountTheaterWater(waterCampaign);

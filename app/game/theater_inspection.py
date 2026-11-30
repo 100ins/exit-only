@@ -3,6 +3,8 @@
 from copy import deepcopy
 import json
 
+from .theater_layout import ROOMS, theater_location
+
 
 _INSPECTIONS = {
     (0, 0): {
@@ -38,6 +40,13 @@ _INSPECTIONS = {
         "answer": [2, 1, 2, 1, 0],
     },
 }
+
+
+def visible_inspection_index(state):
+    if not state or state["stage"] != 0 or state["solved"] or state["finished"]:
+        return None
+    index = ROOMS[theater_location(state)].get("object")
+    return index if index not in state["inspected"] else None
 
 
 def inspection_for(stage, index):

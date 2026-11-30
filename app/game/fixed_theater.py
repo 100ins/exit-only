@@ -73,6 +73,7 @@ def fixed_theater():
             {"id": "patch_search", "text": "객석 통로에서 소품실과 무대 측면으로 갈 수 있어요. 검광기와 대본으로 기록을 복원한 뒤 인양기에서 함께 써 보세요.", "requires": []},
             {"id": "optics_pattern", "text": "빛의 개수와 칸의 위치가 둘 다 맞아야 해요. 필름의 위치를 하나 고정하고 네 방향의 무늬를 비교해 보세요.", "requires": [], "inspection": 0},
             {"id": "script_edges", "text": "시작과 끝 조각을 먼저 놓고, 서로 닿는 모서리에 같은 기호가 오도록 가운데를 채워 보세요.", "requires": [], "inspection": 1},
+            {"id": "weight_access", "text": "인양기를 움직이려면 객석 통로의 검광기와 소품실의 젖은 대본에서 기록을 복원하세요. 두 기록에 추를 거는 조건이 하나씩 있어요.", "requires": [], "inspection": 2, "missing_any": [0, 1]},
             {"id": "weight_arms", "text": "발판이 수평이 되려면 양쪽에서 무게에 축까지의 거리를 곱한 값이 같아야 해요.", "requires": [], "inspection": 2},
             {"id": "weight_records", "text": "수정표에서 양쪽에 걸 추의 개수를, 대본에서 보관대에 남길 추를 확인해 보세요.", "requires": [0, 1], "inspection": 2},
             {"id": "sound_power", "text": "음향실의 테이프 장치에는 비상 전원이 필요해요. 조명 조정실에서 세 기록을 대조해 복전하세요.", "requires": [], "room": "sound", "power": False},
@@ -100,6 +101,7 @@ def fixed_theater():
             "hint": "", "success": "비상 셔터의 잠금핀이 빠졌다. 이제 출구 쪽 수동 레버를 조작할 수 있다.",
         },
         "hint_topics": [
+            {"id": "water_start", "text": "우선 펌프에 전력을 보내 수위계 눈금이 안전선 아래로 내려가는지 보세요. 전력을 잠금핀에 돌리면 물이 다시 차오르니, 수위가 낮아진 뒤에 전력을 옮길 타이밍이 중요해요.", "requires": []},
             {"id": "water_safe", "text": "초록불은 현재 수위가 안전선 이하에 있다는 뜻이에요. 잠금핀이 풀릴 때까지 수위가 안전선 이하여야 해요.", "requires": []},
             {"id": "water_capacity", "text": f"비상 배터리의 전력은 총 {rules['capacity']}칸이에요. 펌프에 배정하고 남은 전력은 잠금핀으로 가요.", "requires": []},
             {"id": "water_pump", "text": f"펌프는 전력을 {rules['pump_min']}칸 이상 받을 때 물을 빼요. 펌프가 멈추면 빗물이 다시 차올라요.", "requires": []},

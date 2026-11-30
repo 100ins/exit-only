@@ -1,43 +1,45 @@
+.theater-room[data-room-inspection] {
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(24px, 5.5vw, 76px);
+}
+
+.theater-room[data-room-inspection] .theater-room-copy {
+  text-shadow: 0 2px 8px #100a12, 0 1px 2px #100a12;
+}
+
 .theater-inspection {
   --inspection-border: #55483d;
   --inspection-accent: var(--solo-bright, #f5d6a7);
   --inspection-paper: #ebd3ad;
-  position: fixed;
-  inset: 0;
-  width: min(54rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  margin: auto;
-  padding: clamp(16px, 3vw, 28px);
-  overflow: auto;
-  z-index: 8;
+  align-self: end;
+  width: min(100%, 34rem);
+  min-width: 0;
+  padding: clamp(14px, 2.1vw, 22px);
   border: 1px solid var(--inspection-border);
   border-radius: 8px;
   color: #f4eadb;
   color-scheme: dark;
   background: radial-gradient(ellipse at 48% 8%, #33241e, transparent 65%), #191719;
-  box-shadow: 0 25px 80px #050405cc, inset 0 0 0 3px #151416;
+  box-shadow: 0 9px 22px #05040591, inset 0 0 0 3px #151416;
 }
 
-.theater-inspection::backdrop {
-  background: #070609c9;
-  backdrop-filter: blur(4px);
+.theater-floor > .theater-assistant {
+  max-width: none;
+  margin: 10px;
 }
 
 .theater-inspection :focus-visible { outline: 2px solid var(--inspection-accent); outline-offset: 3px; }
 
-.inspection-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: 12px 24px;
-  margin-bottom: 18px;
+.inspection-header { margin-bottom: 12px; }
+.inspection-header h3 { margin: 0; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.2; }
+.inspection-header p { max-width: 56ch; margin: 5px 0 0; color: #dacbc2; font-size: .86rem; line-height: 1.5; }
+.theater-inspection .theater-lightbox {
+  max-width: 19rem;
+  margin: 0 auto 12px;
 }
 
-.inspection-header h2 { font-size: clamp(20px, 3vw, 30px); }
-.inspection-header h2:focus { outline: none; }
-.inspection-header p { max-width: 56ch; margin-top: 6px; color: #dacbc2; font-size: .91rem; }
-.inspection-header button { white-space: nowrap; }
-.inspection-header button span { margin-left: 6px; font-size: 1.1em; }
+.theater-light-output { cursor: ew-resize; touch-action: pan-y; }
 
 .inspection-footer {
   display: flex;
@@ -252,10 +254,8 @@
 .inspection-notebook-pages ul { padding-left: 1.2em; }
 
 @media (max-width: 580px) {
-  .theater-inspection { width: calc(100% - 1rem); max-height: calc(100dvh - 1rem); padding: 14px; }
+  .theater-inspection { padding: 12px; }
   .inspection-equipment { grid-template-columns: 1fr; }
-  .inspection-header { gap: 8px; }
-  .inspection-header button { padding-inline: 8px; }
   .inspection-slot, .inspection-fragment { min-height: 61px; padding: 4px; gap: 1px; }
 }
 

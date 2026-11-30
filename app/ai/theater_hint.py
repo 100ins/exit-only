@@ -45,6 +45,4 @@ def choose_hint_topics(question, context, topics):
     except (ValueError, TypeError, AttributeError, RecursionError):
         raise StoryGenerationError("AI 도우미가 질문에 맞는 힌트를 고르지 못했어요.", 502) from None
 
-    if not selected:
-        raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
     return selected

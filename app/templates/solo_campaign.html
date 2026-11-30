@@ -4,30 +4,25 @@
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/solo_campaign.css') }}">
   {% if room_look or scene_image %}<link rel="stylesheet" href="{{ url_for('static', filename='css/story_room.css') }}">{% endif %}
-  {% if mechanism and mechanism.kind == 'water' %}
+  {% if fixed_room or (mechanism and mechanism.kind == 'water') %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_water.css') }}">
     <script defer src="{{ url_for('static', filename='js/theater_water.js') }}"></script>
-  {% elif mechanism %}
+  {% endif %}
+  {% if fixed_room or (mechanism and mechanism.kind != 'water') %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/story_mechanism.css') }}">
     <script defer src="{{ url_for('static', filename='js/story_mechanism.js') }}"></script>
   {% endif %}
   {% if fixed_room %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_demo_scene.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_demo.css') }}">
-    <script defer src="{{ url_for('static', filename='js/theater_demo.js') }}"></script>
-  {% endif %}
-  {% if theater_layout %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_exploration.css') }}">
-    {% if theater_layout.recordings %}
-      <script defer src="{{ url_for('static', filename='js/theater_recordings.js') }}"></script>
-    {% endif %}
-  {% endif %}
-  {% if theater_inspection %}
+    <script defer src="{{ url_for('static', filename='js/theater_recordings.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theater_inspection.css') }}">
     <script defer src="{{ url_for('static', filename='js/theater_inspection.js') }}"></script>
   {% endif %}
   <script defer src="{{ url_for('static', filename='js/solo_scene.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/solo_campaign.js') }}"></script>
+  {% if fixed_room %}<script defer src="{{ url_for('static', filename='js/theater_demo.js') }}"></script>{% endif %}
 {% endblock %}
 {% block body_class %}solo-campaign-page{% if fixed_room %} theater-page{% endif %}{% endblock %}
 
@@ -64,12 +59,12 @@
 {% endmacro %}
 
 {% macro theater_controls() %}
-  <div class="theater-demo-controls" aria-label="시연 설정">
+  <div class="theater-demo-controls" aria-label="플레이 설정">
     <button class="solo-control" type="button" data-theater-sound aria-pressed="false" hidden>
       <span data-theater-control-label>소리 켜기</span>
     </button>
     <button class="solo-control" type="button" data-theater-fullscreen aria-pressed="false" hidden>
-      <span data-theater-control-label>시연 화면</span>
+      <span data-theater-control-label>전체 화면</span>
     </button>
   </div>
 {% endmacro %}
@@ -83,6 +78,7 @@
   {% set look = scene.look if scene else none %}
   {% set total = game.scenes | length %}
   <section class="solo-campaign{% if fixed_room %} solo-campaign-theater{% endif %}" data-solo-campaign
+           {% if fixed_room %}data-theater-action-url="{{ url_for(campaign_endpoint ~ '.act') }}" data-theater-start-url="{{ url_for(campaign_endpoint ~ '.start') }}"{% endif %}
            {% if state %}data-solo-stage="{{ state.stage }}" data-solo-solved="{{ 'true' if state.solved else 'false' }}"{% endif %}
            {% if state and state.finished %}data-solo-finished="true"{% endif %}
            {% if fixed_room and state and state.theater_started_at %}data-theater-start="{{ state.theater_started_at }}"{% endif %}
@@ -406,6 +402,5 @@
         </div>
       </div>
     {% endif %}
-    {% if theater_inspection %}{% include "theater_inspection.html" %}{% endif %}
   </section>
 {% endblock %}

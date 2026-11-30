@@ -1,14 +1,13 @@
-(() => {
-  const dialog = document.querySelector('[data-theater-inspection]');
-  if (!dialog) return;
+function mountTheaterInspection(campaign) {
+  const inspection = campaign.querySelector('[data-theater-inspection]');
+  if (!inspection) return;
 
-  const form = dialog.querySelector('[data-inspection-form]');
-  const close = dialog.querySelector('[data-inspection-close]');
+  const form = inspection.querySelector('[data-inspection-form]');
   const submit = form.querySelector('[data-inspection-submit]');
   const status = form.querySelector('[data-inspection-status]');
   const valueField = form.elements.namedItem('value');
-  const locked = dialog.dataset.inspectionLocked === 'true';
-  const saved = JSON.parse(dialog.dataset.inspectionDraft || '[]');
+  const locked = inspection.dataset.inspectionLocked === 'true';
+  const saved = JSON.parse(inspection.dataset.inspectionDraft || '[]');
   const draft = Array.isArray(saved) ? saved : [];
 
   function update(message, value) {
@@ -29,6 +28,7 @@
     const direction = form.querySelector('[data-optics-direction]');
     const cells = [...output.querySelectorAll('[data-optics-cell]')];
     let turns = draft[1] ?? 0;
+    let drag = null;
     shift.value = draft[0] ?? 0;
 
     function render() {
@@ -47,6 +47,20 @@
 
     shift.addEventListener('input', render);
     turn.addEventListener('click', () => { turns = (turns + 1) % 4; render(); });
+    output.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = {x: event.clientX, shift: shift.valueAsNumber, cellWidth: output.clientWidth / 5};
+      output.setPointerCapture(event.pointerId);
+    });
+    output.addEventListener('pointermove', event => {
+      if (!drag || !event.isPrimary) return;
+      const position = drag.shift + Math.round((event.clientX - drag.x) / drag.cellWidth);
+      const next = Math.max(0, Math.min(2, position));
+      if (shift.valueAsNumber === next) return;
+      shift.value = next;
+      render();
+    });
+    output.addEventListener('lostpointercapture', () => { drag = null; });
     render();
   }
 
@@ -172,19 +186,11 @@
   }
 
   const mount = { optics: mountOptics, align: mountAlign, weights: mountWeights };
-  mount[dialog.dataset.inspectionKind]?.();
+  mount[inspection.dataset.inspectionKind]?.();
 
   form.addEventListener('submit', event => {
     if (submit.disabled || !valueField.value) event.preventDefault();
   });
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    close.requestSubmit();
-  });
+}
 
-  if (typeof dialog.showModal === 'function') {
-    dialog.removeAttribute('open');
-    dialog.showModal();
-  }
-  dialog.querySelector('#theater-inspection-title').focus({ preventScroll: true });
-})();
+document.addEventListener('theater:mount', ({detail: {campaign}}) => mountTheaterInspection(campaign));
