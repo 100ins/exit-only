@@ -124,8 +124,9 @@
 
   async function replaceCampaign(event) {
     const form = event.target;
-    if (event.defaultPrevented || form.method !== "post" || !campaign.contains(form)) return;
-    const action = new URL(form.action);
+    if (event.defaultPrevented || !campaign.contains(form) || !form.matches('form[method="post" i][action]')) return;
+    // Named puzzle fields can shadow the form's action property.
+    const action = new URL(form.getAttribute("action"), document.baseURI);
     const routes = [campaign.dataset.theaterActionUrl, campaign.dataset.theaterStartUrl];
     if (action.origin !== window.location.origin || !routes.includes(action.pathname)) return;
     event.preventDefault();
