@@ -125,7 +125,11 @@ def patch_feedback(cables):
         if before in positions and after in positions and positions[before] > positions[after]:
             return "patch_sequence", f"현재 {after}이 {before}보다 앞에 있어요. 복전 기록에 적힌 대로 {before}이 먼저 오도록 배치를 살펴보세요."
     if None in cables:
-        return "patch_unfilled", "아직 비어 있는 단자가 있어요. 서로 붙어야 하는 두 케이블의 자리를 함께 확보한 뒤, 나머지 세 칸을 수정표 조건에 맞춰 보세요."
+        if not {_BLUE, _GREEN}.issubset(positions):
+            return "patch_unfilled", "빈 단자가 있어요. 젖은 대본의 ‘↳’로 이어진 두 조명이 연달아 들어갈 자리를 먼저 확인해 보세요."
+        if not {_AMBER, _PURPLE}.issubset(positions):
+            return "patch_unfilled", "젖은 대본의 연속 조건은 맞아요. 남은 빈 단자를 보면서 수정표의 조명 사이 간격을 확인해 보세요."
+        return "patch_unfilled", "젖은 대본과 수정표의 간격 조건은 맞아요. 빈 단자를 채우기 전에 복전 기록의 앞뒤 조건을 확인해 보세요."
     return "patch_ready", "현재 배선에서 세 기록의 조건이 맞아 보여요. 이 상태에서 ‘신호 전송’을 누르세요."
 
 

@@ -14,7 +14,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 
 from ..ai.image_story_room import generate_background, generate_image_story
 from ..ai.story_room import StoryGenerationError, generate_story_room
-from ..ai.theater_hint import write_theater_hint
+from ..ai.theater_hint import UnusableTheaterHint, write_theater_hint
 from ..game.fixed_theater import (FIXED_REFERENCE, fixed_theater, inspection_feedback, patch_feedback,
                                   sound_feedback, water_feedback, water_hint_controls)
 from ..game.solo_campaign import compile_story_room
@@ -39,6 +39,10 @@ ASSISTANT_ERROR = "theater-assistant-error"
 ASSISTANT_EXHAUSTED = f"이번 탐사에서 받을 수 있는 힌트 {HINT_LIMIT}개를 모두 사용했어요."
 HINT_COOKIE_PATH = "/story-room"
 QUESTION_LIMIT = 180
+WIRING_ORDER_REQUEST = re.compile(
+    r"정답|해답|답[을만]?\s*(?:알려|말해)|(?:어떤|무슨)\s*순서"
+    r"|순서\s*(?:좀|(?:를|대로)?\s*(?:알려|말해|보여)|(?:가|는)?\s*(?:뭐|어떻)|[?!.]*$)"
+)
 INSPECTION_ACTIONS = {"inspect", "recover_evidence", "close_inspection"}
 INSPECTION_ERROR = "theater-inspection-error"
 
@@ -460,11 +464,21 @@ def theater_answer(question, scene, state, mechanism, *, previous_topics=()):
     context = assistant_context(scene, state, mechanism)
     facts = assistant_facts(scene, state, context)
     feedback = current_setup_feedback(state, mechanism, context)
+    wiring_hint = None
     if feedback:
         context["observation"], observation = feedback
         facts[context["observation"]] = observation
+        if "wiring_options" in context:
+            wiring_hint = observation
+    if wiring_hint and WIRING_ORDER_REQUEST.search(question):
+        return {"question": question, "answer": "전체 배선 순서는 알려드릴 수 없어요. " + wiring_hint}, ()
     context["previous_sources"] = list(dict.fromkeys(source for source in previous_topics if source in facts))
-    answer, sources = write_theater_hint(question, context, facts)
+    try:
+        answer, sources = write_theater_hint(question, context, facts)
+    except UnusableTheaterHint:
+        if not wiring_hint:
+            raise
+        return {"question": question, "answer": wiring_hint}, ()
     compact = re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", answer)).casefold()
     reply_id = "reply:" + sha256(compact.encode()).hexdigest()
     if reply_id in previous_topics:
@@ -532,9 +546,8 @@ def ask():
             exchange, delivered_sources = theater_answer(
                 question, scene, state, mechanism, previous_topics=reservation.previous_topics
             )
-            if not delivered_sources:
-                raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
         finally:
+            # A server-written wiring hint doesn't use the AI hint allowance.
             remaining = quota.finish(run_id, scope, reservation.token, delivered_sources)
         if remaining is None:
             remaining = quota.remaining(run_id, minimum_used)

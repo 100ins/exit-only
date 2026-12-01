@@ -39,6 +39,10 @@ CONNECTED_PREDICATE = (
 )
 
 
+class UnusableTheaterHint(StoryGenerationError):
+    """Gemini returned no hint that could be shown to the player."""
+
+
 def write_theater_hint(question, context, facts):
     if not facts:
         raise StoryGenerationError("이 단계에서 사용할 수 있는 도우미 응답이 없어요.", 422)
@@ -59,9 +63,9 @@ def write_theater_hint(question, context, facts):
     try:
         answer, sources = verify_theater_hint(extract_game(response, {}), question, context, facts)
     except (ValueError, TypeError, AttributeError, RecursionError):
-        raise StoryGenerationError(INVALID_HINT, 502) from None
+        raise UnusableTheaterHint(INVALID_HINT, 502) from None
     if not answer:
-        raise StoryGenerationError("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
+        raise UnusableTheaterHint("지금 조사 중인 장치나 단서에 대해 물어봐 주세요.", 422)
     return answer, sources
 
 
