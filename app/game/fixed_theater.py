@@ -35,8 +35,12 @@ def _patch_answer():
     return answers[0]
 
 
-def _record(label, observation, rows, x, y):
-    return {"label": label, "observation": observation, "rows": rows, "x": x, "y": y}
+def _record(label, observation, x, y, *, wiring, hoist=()):
+    groups = [{"label": "조명 배선", "rows": wiring}]
+    if hoist:
+        groups.append({"label": "인양 발판", "rows": hoist})
+    return {"label": label, "observation": observation, "rows": [*wiring, *hoist],
+            "groups": groups, "x": x, "y": y}
 
 
 def water_hint_controls(raw):
@@ -172,20 +176,23 @@ def fixed_theater():
         "goal": "조명 조정실에서 전원을 복구하고 음향실의 방음문을 열어 배전실로 가세요.",
         "look": look,
         "objects": [
-            _record("검광기 아래 수정표", "검수 무늬가 맞자 유리 아래에서 감독의 수정표가 드러났다.", [
-                f"폭우 큐 · 왼쪽부터 {_AMBER} → ◇ → {_PURPLE}",
-                f"◇에 다른 조명 하나. {_TEST}은 시험용이라 제외.",
-                "인양 발판 · 객석 줄과 무대 줄에 추 두 개씩.",
-            ], 22, 52),
-            _record("조감독의 젖은 대본", "맞춰 놓은 대본 조각에 연출팀이 쓰던 큐 약속과 두 조명 이름이 남아 있다.", [
-                f"{_BLUE} ↳ {_GREEN}",
-                "↳는 직후 신호. 두 조명 사이에 다른 큐를 넣지 않는다.",
-                "5kg 추는 고리가 휘었으니 보관대에 둔다.",
-            ], 48, 25),
-            _record("인양 발판의 복전 기록", "발판이 수평으로 올라오자 난간에 끼워 둔 감독의 지시가 보인다.", [
-                f"{_GREEN}이 켜진 뒤 {_AMBER}.",
-                f"{_RED}은 {_GREEN} 뒤, {_PURPLE} 앞.",
-            ], 79, 76),
+            _record("검광기 아래 수정표", "검수 무늬가 맞자 유리 아래에서 감독의 수정표가 드러났다.", 22, 52,
+                    wiring=[
+                        f"{_AMBER}이 {_PURPLE}보다 먼저다. 두 조명 사이에는 다른 케이블이 정확히 하나 들어간다.",
+                        f"{_TEST}은 시험용이라 폭우 대비 배선에서 제외한다.",
+                    ],
+                    hoist=["객석 줄과 무대 줄에 추를 두 개씩 건다."]),
+            _record("조감독의 젖은 대본", "맞춰 놓은 대본 조각에 연출팀이 쓰던 큐 약속과 두 조명 이름이 남아 있다.", 48, 25,
+                    wiring=[
+                        f"{_BLUE} ↳ {_GREEN}",
+                        "↳는 바로 다음 단자라는 뜻이다. 두 조명 사이에 다른 케이블을 넣지 않는다.",
+                    ],
+                    hoist=["5kg 추는 고리가 휘었으니 보관대에 둔다."]),
+            _record("인양 발판의 복전 기록", "발판이 수평으로 올라오자 난간에 끼워 둔 감독의 지시가 보인다.", 79, 76,
+                    wiring=[
+                        f"{_GREEN}은 {_AMBER}보다 앞에 둔다.",
+                        f"{_RED}은 {_GREEN}보다 뒤에, {_PURPLE}보다 앞에 둔다.",
+                    ]),
         ],
         "puzzle": {
             "kind": "sequence", "device": "무대 조명 배선반", "options": list(_CABLES),

@@ -100,7 +100,9 @@ class FixedTheaterTest(unittest.TestCase):
         patch_puzzle = self.game["scenes"][0]["puzzle"]
         self.collect_records(0, (0, 1))
         self.action(0, "open")
-        correct_patch = json.dumps(patch_puzzle["answer"])
+        correct_patch = json.dumps([patch_puzzle["options"].index(name) for name in (
+            "청색 후광", "녹색 유도등", "황색 상부등", "적색 핀조명", "보라색 바닥등",
+        )])
         early = self.action(0, "story_patch", value=correct_patch)
         self.assertIn('data-solo-solved="false"', early)
         self.assertNotIn('data-socket="4"', early)
@@ -117,6 +119,10 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertIn('data-cable="5"', panel)
         self.assertEqual(panel.count('data-room-complete'), 3)
         self.assertNotIn('"answer":', panel)
+        self.assertIn("<h4>조명 배선</h4>", panel)
+        self.assertIn("<h4>인양 발판</h4>", panel)
+        self.assertIn("두 조명 사이에는 다른 케이블이 정확히 하나 들어간다.", panel)
+        self.assertNotIn("폭우 큐 · 왼쪽부터", panel)
         self.assertNotIn('힌트 보기', self.action(0, "hint"))
         wrong_patch = self.action(0, "story_patch", value=json.dumps(patch_puzzle["answer"][::-1]))
         self.assertIn('data-solo-solved="false"', wrong_patch)
@@ -179,7 +185,7 @@ class FixedTheaterTest(unittest.TestCase):
 
     def test_hoist_requires_clues_from_both_other_rooms(self):
         self.start()
-        optics_clue = "인양 발판 · 객석 줄과 무대 줄에 추 두 개씩."
+        optics_clue = "객석 줄과 무대 줄에 추를 두 개씩 건다."
         script_clue = "5kg 추는 고리가 휘었으니 보관대에 둔다."
 
         def open_hoist():

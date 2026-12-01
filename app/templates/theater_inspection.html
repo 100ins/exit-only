@@ -118,9 +118,9 @@
             {% for record in known_records %}
               <article>
                 <h3>{{ record.label }}</h3>
-                <ul>
-                  {% for row in record.rows %}<li>{{ row }}</li>{% endfor %}
-                </ul>
+                {% with groups = record.groups %}
+                  {% include "theater_record_groups.html" %}
+                {% endwith %}
               </article>
             {% else %}
               <p>객석 통로의 검광기와 소품실의 대본을 조사하세요.</p>

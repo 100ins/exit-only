@@ -284,7 +284,11 @@
                 <article class="solo-note" id="solo-evidence-{{ index }}" data-evidence-index="{{ index }}" tabindex="-1">
                   <h3>{{ note.label }}{% if room_look and device.kind == 'sequence' and not fixed_room %}<small class="story-record-index">{{ '첫 기록' if index == 0 else '마지막 기록' }}</small>{% endif %}</h3>
                   {% if not theater_layout or not note.rows %}<p>{{ note.observation }}</p>{% endif %}
-                  {% if note.rows %}
+                  {% if theater_layout and note.groups %}
+                    {% with groups = note.groups %}
+                      {% include "theater_record_groups.html" %}
+                    {% endwith %}
+                  {% elif note.rows %}
                     <ol class="solo-evidence">
                       {% for row in note.rows %}<li data-evidence-row>{{ row }}</li>{% endfor %}
                     </ol>

@@ -283,7 +283,7 @@ def play_room():
             inspected = set(state["inspected"])
             investigation["prerequisites"] = [
                 {"label": objects[required]["label"], "recovered": required in inspected,
-                 "rows": objects[required]["rows"] if required in inspected else []}
+                 "groups": objects[required]["groups"] if required in inspected else []}
                 for required in definition["requires"]
             ]
             investigation["locked"] = not inspected.issuperset(definition["requires"])

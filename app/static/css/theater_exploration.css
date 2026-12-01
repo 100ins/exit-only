@@ -32,6 +32,25 @@
 .theater-navigation .solo-evidence { margin-top: 5px; gap: 4px; }
 .theater-navigation .solo-evidence li { padding: 5px 8px; line-height: 1.45; }
 .theater-notes-list:focus-visible { outline-offset: -3px; }
+.theater-record-group { margin-block-start: 10px; }
+.theater-record-group h4 {
+  margin: 0;
+  color: #f0c59a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.solo-campaign-theater .theater-record-group .solo-evidence {
+  margin: 4px 0 0;
+  padding: 0;
+}
+.solo-campaign-theater .theater-record-group .solo-evidence li {
+  padding: 6px 9px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 @media (min-width: 960px) {
   .solo-campaign-theater .solo-grid.theater-exploration-grid {
     --theater-room-height: clamp(32rem, calc(100svh - 9rem), 36rem);
@@ -64,10 +83,8 @@
   .theater-presentation .theater-navigation .solo-notes-heading { padding: 7px 13px; }
   .theater-presentation .theater-navigation .solo-note { padding: 6px 11px; }
   .theater-presentation .theater-navigation .solo-note h3 { line-height: 1.35; }
-  .theater-presentation .theater-navigation .solo-evidence li {
-    padding: 1px 7px;
-    line-height: 1.35;
-    background: transparent;
+  .theater-presentation .theater-navigation .theater-record-group .solo-evidence li {
+    padding-block: 4px;
   }
 }
 

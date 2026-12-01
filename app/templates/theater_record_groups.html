@@ -1,0 +1,8 @@
+{% for group in groups %}
+  <div class="theater-record-group">
+    <h4>{{ group.label }}</h4>
+    <ul class="solo-evidence">
+      {% for row in group.rows %}<li data-evidence-row>{{ row }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endfor %}

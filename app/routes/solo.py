@@ -54,7 +54,8 @@ def render_campaign(game, state, source, *, endpoint="solo", room_look=None, for
     observations = [
         {"index": index, "label": objects[index]["label"],
          "observation": objects[index]["observation"],
-         "rows": objects[index]["rows"] if fixed_room else evidence(puzzle, index)}
+         "rows": objects[index]["rows"] if fixed_room else evidence(puzzle, index),
+         "groups": objects[index].get("groups", []) if fixed_room else []}
         for index in state["inspected"]
     ] if state else []
     public_puzzle = {field: puzzle[field] for field in ("kind", "device", "instruction", "options")}
