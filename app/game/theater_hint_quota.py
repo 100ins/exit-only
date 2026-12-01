@@ -64,10 +64,10 @@ class TheaterHintQuota:
                 return HintReservation(remaining)
             token = secrets.token_hex(16)
             database.execute(
-                "UPDATE theater_hint_usage SET reservation = ?, lease_until = ? WHERE run_id = ?",
+                "UPDATE theater_hint_usage SET used = used + 1, reservation = ?, lease_until = ? WHERE run_id = ?",
                 (token, now + LEASE_SECONDS, run_id),
             )
-            return HintReservation(remaining, token, tuple(json.loads(previous_topics).get(scope, ())))
+            return HintReservation(remaining - 1, token, tuple(json.loads(previous_topics).get(scope, ())))
 
     def finish(self, run_id, scope, token, delivered_topics):
         with self._database() as database:
@@ -80,18 +80,16 @@ class TheaterHintQuota:
             if row is None:
                 return None
             used, previous_topics = row
-            accepted = bool(delivered_topics) and used < HINT_LIMIT
-            if accepted:
-                used += 1
+            if delivered_topics:
                 history = json.loads(previous_topics)
                 history[scope] = [*history.get(scope, ()), *delivered_topics][-16:]
                 previous_topics = json.dumps(history)
             database.execute(
-                """UPDATE theater_hint_usage SET used = ?, reservation = NULL, lease_until = 0,
+                """UPDATE theater_hint_usage SET reservation = NULL, lease_until = 0,
                        previous_topics = ? WHERE run_id = ?""",
-                (used, previous_topics, run_id),
+                (previous_topics, run_id),
             )
-            return HINT_LIMIT - used if accepted or not delivered_topics else None
+            return HINT_LIMIT - used
 
     @staticmethod
     def _remember_used(database, run_id, minimum_used):

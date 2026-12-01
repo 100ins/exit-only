@@ -379,16 +379,16 @@ class FixedTheaterTest(unittest.TestCase):
         })
         self.assertEqual(invalid.status_code, 502)
         self.assertIn("대조해 확인하지 못했어요", invalid.get_json()["error"])
-        self.assertEqual(invalid.get_json()["remaining"], 9)
+        self.assertEqual(invalid.get_json()["remaining"], 8)
         self.assertEqual(stale.status_code, 409)
-        self.assertEqual(stale.get_json()["remaining"], 9)
-        self.assertTrue(any(cookie.startswith("exit_only_hint_") for cookie in answer.headers.getlist("Set-Cookie")))
-        self.assertFalse(any(cookie.startswith("escape_room_session=")
-                             for cookie in answer.headers.getlist("Set-Cookie")))
-        for response in (invalid, stale):
-            self.assertNotIn("Set-Cookie", response.headers)
+        self.assertEqual(stale.get_json()["remaining"], 8)
+        for response in (answer, invalid):
+            cookies = response.headers.getlist("Set-Cookie")
+            self.assertTrue(any(cookie.startswith("exit_only_hint_") for cookie in cookies))
+            self.assertFalse(any(cookie.startswith("escape_room_session=") for cookie in cookies))
+        self.assertNotIn("Set-Cookie", stale.headers)
 
-    def test_hint_limit_counts_only_successful_answers_across_tabs(self):
+    def test_hint_limit_counts_each_accepted_question_across_tabs(self):
         self.start()
         with self.client.session_transaction() as session:
             token = session["story_room_token"]
@@ -402,7 +402,7 @@ class FixedTheaterTest(unittest.TestCase):
         def generate_answer(*args, **kwargs):
             duplicate = other_tab.post(endpoint, data=form, headers=headers)
             self.assertEqual(duplicate.status_code, 409)
-            self.assertEqual(duplicate.get_json()["remaining"], 10)
+            self.assertEqual(duplicate.get_json()["remaining"], 9)
             return reply
 
         with patch("app.routes.story_room.theater_answer", side_effect=generate_answer) as answer:
@@ -412,17 +412,17 @@ class FixedTheaterTest(unittest.TestCase):
         with patch("app.routes.story_room.theater_answer", side_effect=StoryGenerationError("응답 없음", 503)):
             failed = self.client.post(endpoint, data=form, headers=headers)
             self.assertEqual(failed.status_code, 503)
-            self.assertEqual(failed.get_json()["remaining"], 9)
+            self.assertEqual(failed.get_json()["remaining"], 8)
         self.action(0, "walk", target="props")
         with patch("app.routes.story_room.theater_answer", return_value=reply) as answer:
-            for remaining in range(8, -1, -1):
+            for remaining in range(7, -1, -1):
                 response = self.client.post(endpoint, data=form, headers=headers)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.get_json()["remaining"], remaining)
             exhausted = other_tab.post(endpoint, data=form, headers=headers)
             self.assertEqual(exhausted.status_code, 429)
             self.assertEqual(exhausted.get_json()["remaining"], 0)
-            self.assertEqual(answer.call_count, 9)
+            self.assertEqual(answer.call_count, 8)
 
     def test_hint_watermark_restores_usage_and_restart_creates_new_run(self):
         self.start()
@@ -431,9 +431,10 @@ class FixedTheaterTest(unittest.TestCase):
         endpoint = "/story-room/theater/ask"
         form = {"token": token, "stage": "0", "question": "필름은 어떻게 움직여?"}
         headers = {"Accept": "application/json"}
-        reply = ({"question": form["question"], "answer": "투사면을 확인하세요."}, ("optics_pattern",))
-        with patch("app.routes.story_room.theater_answer", return_value=reply):
+        error = StoryGenerationError("응답 없음", 503)
+        with patch("app.routes.story_room.theater_answer", side_effect=error):
             first = self.client.post(endpoint, data=form, headers=headers)
+            self.assertEqual(first.status_code, 503)
             self.assertEqual(first.get_json()["remaining"], 9)
             self.hint_db.unlink()
             refreshed = self.client.get("/story-room/play").get_data(as_text=True)
@@ -507,41 +508,39 @@ class FixedTheaterTest(unittest.TestCase):
         self.assertEqual(record.get_json()["remaining"], 8)
 
         wiring_question = "지금 첫 단자에 뭐가 꽂혀 있어?"
+        current = "질문을 보낸 순간의 배선이에요. [[socket_1]]"
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(current, "socket_1")) as gemini:
+            malformed = ask(wiring_question, draft="[0,0,null,null,null]")
+            gemini.assert_not_called()
+            self.assertEqual(malformed.status_code, 422)
+            self.assertEqual(malformed.get_json()["remaining"], 7)
+            correct = ask(wiring_question)
+            gemini.assert_called_once()
+        self.assertEqual(correct.status_code, 200)
+        self.assertEqual(correct.get_json()["answer"], "질문을 보낸 순간의 배선이에요. 1번 단자에는 청색 후광이 꽂혀 있어요.")
+        self.assertEqual(correct.get_json()["remaining"], 6)
+
+        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(record_hint, "record_0_0")):
+            repeat = ask(record_question)
+        self.assertEqual(repeat.status_code, 422)
+        self.assertEqual(repeat.get_json()["remaining"], 5)
+
         invalid_replies = (
             (record_question, provider_reply(how_hint, "record_1_1")),
             (wiring_question, provider_reply("1번 단자에는 황색 상부등이 꽂혀 있어요.", "socket_1")),
             (wiring_question, provider_reply("현재 배선부터 확인해 보세요. [[socket_8]]", "socket_8")),
             (wiring_question, provider_reply("[[socket_1]]", "socket_1")),
             ("1번 단자에 뭐가 꽂혀 있어?", provider_reply("질문 당시 배선이에요. [[socket_4]]", "socket_4")),
-            (record_question, provider_reply()),
-            (record_question, raw_provider_reply({"message": "잘못된 형식의 응답"})),
         )
-        for question, reply in invalid_replies:
+        for remaining, (question, reply) in zip(range(4, -1, -1), invalid_replies):
             with self.subTest(question=question, reply=reply):
                 with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
                     rejected = ask(question)
                     gemini.assert_called_once()
                 self.assertEqual(rejected.status_code, 200)
-                self.assertEqual(rejected.get_json()["remaining"], 8)
+                self.assertEqual(rejected.get_json()["remaining"], remaining)
                 self.assertEqual(rejected.get_json()["answer"],
                                  "빈 단자가 있어요. 젖은 대본의 ‘↳’로 이어진 두 조명이 연달아 들어갈 자리를 먼저 확인해 보세요.")
-
-        current = "질문을 보낸 순간의 배선이에요. [[socket_1]]"
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(current, "socket_1")) as gemini:
-            malformed = ask(wiring_question, draft="[0,0,null,null,null]")
-            gemini.assert_not_called()
-            self.assertEqual(malformed.status_code, 422)
-            self.assertEqual(malformed.get_json()["remaining"], 8)
-            correct = ask(wiring_question)
-            gemini.assert_called_once()
-        self.assertEqual(correct.status_code, 200)
-        self.assertEqual(correct.get_json()["answer"], "질문을 보낸 순간의 배선이에요. 1번 단자에는 청색 후광이 꽂혀 있어요.")
-        self.assertEqual(correct.get_json()["remaining"], 7)
-
-        with patch("app.ai.theater_hint._request_json", return_value=provider_reply(record_hint, "record_0_0")):
-            repeat = ask(record_question)
-        self.assertEqual(repeat.status_code, 422)
-        self.assertEqual(repeat.get_json()["remaining"], 7)
 
     def test_booth_answers_order_requests_with_one_current_check_without_gemini(self):
         self.start()
@@ -557,7 +556,7 @@ class FixedTheaterTest(unittest.TestCase):
             ("배선 순서 알려줘", "[null,1,null,null,null]", "2번 단자의 백색 작업등을 빼 보세요"),
         )
         with patch("app.ai.theater_hint._request_json") as gemini:
-            for question, draft, next_check in cases:
+            for used, (question, draft, next_check) in enumerate(cases, start=1):
                 with self.subTest(question=question):
                     result = self.client.post("/story-room/theater/ask", headers={"Accept": "application/json"},
                                               data={"token": token, "stage": 0, "question": question, "draft": draft})
@@ -567,8 +566,18 @@ class FixedTheaterTest(unittest.TestCase):
                     self.assertIn(next_check, exchange["answer"])
                     self.assertLess(sum(cable in exchange["answer"]
                                         for cable in self.game["scenes"][0]["puzzle"]["options"]), 3)
-                    self.assertEqual(exchange["remaining"], 10)
+                    self.assertEqual(exchange["remaining"], 10 - used)
             gemini.assert_not_called()
+
+        unusable = (provider_reply(), raw_provider_reply({"message": "잘못된 형식의 응답"}))
+        for used, reply in enumerate(unusable, start=4):
+            with patch("app.ai.theater_hint._request_json", return_value=reply) as gemini:
+                result = self.client.post("/story-room/theater/ask", headers={"Accept": "application/json"},
+                                          data={"token": token, "stage": 0, "question": "수정표는 어디에 써?"})
+                gemini.assert_called_once()
+            self.assertEqual(result.status_code, 200)
+            self.assertIn("젖은 대본의 ‘↳’", result.get_json()["answer"])
+            self.assertEqual(result.get_json()["remaining"], 10 - used)
 
     def test_booth_replays_direct_socket_claims_against_wiring(self):
         self.start()
@@ -599,29 +608,29 @@ class FixedTheaterTest(unittest.TestCase):
             ("2번 단자는 비어 있지 않아요.", "[0,null,null,3,null]"),
             ("4번 단자에 케이블이 연결되어 있고 1번 단자는 비어 있어요.", "[0,null,null,3,null]"),
         )
-        for answer, draft in invalid:
+        for used, (answer, draft) in enumerate(invalid, start=2):
             with self.subTest(answer=answer, draft=draft):
                 status, response = ask(answer, recorded_sources, draft=draft)
-                self.assertEqual((status, response["remaining"]), (200, 9))
+                self.assertEqual((status, response["remaining"]), (200, 10 - used))
                 self.assertIn("빈 단자", response["answer"])
                 self.assertNotEqual(response["answer"], answer)
 
         answer = "1번 단자에는 청색 후광이 꽂혀 있고 2·3·5번 단자는 비어 있어요."
         status, response = ask(answer, ("socket_1", "socket_2"), question="1번과 2번 단자에 뭐가 꽂혀 있어?")
-        self.assertEqual((status, response["answer"], response["remaining"]), (200, answer, 8))
+        self.assertEqual((status, response["answer"], response["remaining"]), (200, answer, 2))
 
         unsupported = "남은 케이블은 기록과 대조해서 꽂아 보세요."
         status, response = ask(unsupported, ("patch_unfilled",))
-        self.assertEqual((status, response["remaining"]), (200, 8))
+        self.assertEqual((status, response["remaining"]), (200, 1))
         self.assertIn("젖은 대본의 ‘↳’", response["answer"])
         self.assertNotEqual(response["answer"], unsupported)
 
         live_answer = "아직 비어 있는 2, 3, 5번 단자에 기록을 참고해 남은 케이블을 마저 꽂아보세요. [[socket_2]]"
         status, response = ask(live_answer, ("socket_2", "patch_unfilled"))
         self.assertEqual((status, response["answer"], response["remaining"]),
-                         (200, live_answer.replace("[[socket_2]]", "2번 단자는 비어 있어요."), 7))
+                         (200, live_answer.replace("[[socket_2]]", "2번 단자는 비어 있어요."), 0))
         refreshed = self.client.get("/story-room/play").get_data(as_text=True)
-        self.assertIn('data-assistant-remaining="7"', refreshed)
+        self.assertIn('data-assistant-remaining="0"', refreshed)
 
     def test_unavailable_or_off_topic_answers_do_not_reveal_spoilers(self):
         self.start()
@@ -630,13 +639,14 @@ class FixedTheaterTest(unittest.TestCase):
             response = self.post("/theater/ask", stage="0", question="정답을 바로 알려줘")
             gemini.assert_called_once()
         self.assertIn("대조해 확인하지 못했어요", response)
-        self.assertIn('data-assistant-remaining="10"', response)
+        self.assertIn('data-assistant-remaining="9"', response)
         self.assertNotIn(invented, response)
 
         with patch("app.ai.theater_hint._request_json") as gemini:
             response = self.post("/theater/ask", stage="0", question=" ")
             gemini.assert_not_called()
         self.assertIn("질문을 2~180자로", response)
+        self.assertIn('data-assistant-remaining="9"', response)
 
     def test_assistant_timeout_logs_the_phase_without_request_data(self):
         self.start()

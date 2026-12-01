@@ -13,7 +13,7 @@ from .story_room import StoryGenerationError
 MODEL = "gemini-3.5-flash-lite"
 TIMEOUT_SECONDS = 180
 PROMPT = Path(__file__).with_name("prompts") / "theater_hint.ko.txt"
-INVALID_HINT = "AI 답변을 발견한 단서나 장치 상태와 대조해 확인하지 못했어요. 힌트 횟수는 그대로예요."
+INVALID_HINT = "AI 답변을 발견한 단서나 장치 상태와 대조해 확인하지 못했어요."
 REFERENCE = re.compile(r"\[\[([a-z][a-z_0-9]*)\]\]")
 RECORD_NAMES = ("수정표", "대본", "복전기록")
 WIRING_DETAIL = re.compile(

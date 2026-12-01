@@ -36,7 +36,7 @@ IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp")
 MECHANISM_ACTIONS = {"story_patch", "story_route", "story_water", "story_latch"}
 CAMPAIGN_ACTIONS = {"inspect", "open", "hint", "next"}
 ASSISTANT_ERROR = "theater-assistant-error"
-ASSISTANT_EXHAUSTED = f"이번 탐사에서 받을 수 있는 힌트 {HINT_LIMIT}개를 모두 사용했어요."
+ASSISTANT_EXHAUSTED = f"이번 탐사의 AI 질문 {HINT_LIMIT}회를 모두 사용했어요."
 HINT_COOKIE_PATH = "/story-room"
 QUESTION_LIMIT = 180
 WIRING_ORDER_REQUEST = re.compile(
@@ -104,7 +104,7 @@ def clear_hint_watermarks(response, run_id, below):
 
 def stamp_hint_watermark(response, run_id, remaining):
     used = HINT_LIMIT - remaining
-    # Distinct names keep a later success intact even if an earlier response is delivered last.
+    # Distinct names preserve newer usage even if an earlier response is delivered last.
     response.set_cookie(hint_cookie_name(run_id, used), hint_cookie_signer().dumps([run_id, used]),
                         httponly=True, secure=request.is_secure or current_app.config["SESSION_COOKIE_SECURE"],
                         samesite="Lax", path=HINT_COOKIE_PATH)
@@ -457,10 +457,6 @@ def assistant_facts(scene, state, context):
 
 
 def theater_answer(question, scene, state, mechanism, *, previous_topics=()):
-    if (not 2 <= len(question) <= QUESTION_LIMIT or any(
-        unicodedata.category(char).startswith("C") and char not in "\n\t" for char in question
-    )):
-        raise StoryGenerationError(f"질문을 2~{QUESTION_LIMIT}자로 적어 주세요.", 422)
     context = assistant_context(scene, state, mechanism)
     facts = assistant_facts(scene, state, context)
     feedback = current_setup_feedback(state, mechanism, context)
@@ -532,25 +528,30 @@ def ask():
     quota = hint_quota()
     remaining = None
     try:
-        if board_open and raw_draft and draft is None:
+        if (not 2 <= len(question) <= QUESTION_LIMIT or any(
+            unicodedata.category(char).startswith("C") and char not in "\n\t" for char in question
+        )):
             remaining = hint_remaining()
-            raise StoryGenerationError("현재 배선을 읽을 수 없어요. 배선반을 확인하고 다시 질문해 주세요.", 422)
+            raise StoryGenerationError(f"질문을 2~{QUESTION_LIMIT}자로 적어 주세요.", 422)
         reservation = quota.reserve(run_id, scope, minimum_used)
         remaining = reservation.remaining
-        if not remaining:
-            raise StoryGenerationError(ASSISTANT_EXHAUSTED, 429)
         if not reservation.token:
+            if not remaining:
+                raise StoryGenerationError(ASSISTANT_EXHAUSTED, 429)
             raise StoryGenerationError("이미 보낸 질문의 답변을 기다리고 있어요.", 409)
         delivered_sources = ()
         try:
+            if board_open and raw_draft and draft is None:
+                raise StoryGenerationError("현재 배선을 읽을 수 없어요. 배선반을 확인하고 다시 질문해 주세요.", 422)
             exchange, delivered_sources = theater_answer(
                 question, scene, state, mechanism, previous_topics=reservation.previous_topics
             )
         finally:
-            # A server-written wiring hint doesn't use the AI hint allowance.
-            remaining = quota.finish(run_id, scope, reservation.token, delivered_sources)
-        if remaining is None:
-            remaining = quota.remaining(run_id, minimum_used)
+            finished_remaining = quota.finish(run_id, scope, reservation.token, delivered_sources)
+            if finished_remaining is not None:
+                remaining = finished_remaining
+        if finished_remaining is None:
+            remaining = quota.remaining(run_id, HINT_LIMIT - remaining)
             raise StoryGenerationError(ASSISTANT_EXHAUSTED if not remaining else "질문을 다시 보내 주세요.",
                                        429 if not remaining else 409)
     except (StoryGenerationError, OSError, sqlite3.Error) as error:
@@ -559,25 +560,28 @@ def ask():
         else:
             current_app.logger.warning("Could not update theater hint allowance")
             message, status = "힌트 사용 횟수를 확인할 수 없어요. 잠시 뒤 다시 보내 주세요.", 503
-            remaining = HINT_LIMIT - minimum_used if minimum_used else None
-        if wants_json:
-            return jsonify(error=message, remaining=remaining, limit=HINT_LIMIT), status
-        state.pop("assistant_exchange", None)
-        state["assistant_question"] = question[:QUESTION_LIMIT]
-        flash(message, ASSISTANT_ERROR)
+            if remaining is None and minimum_used:
+                remaining = HINT_LIMIT - minimum_used
+        exchange = {"error": message}
     else:
-        if wants_json:
-            return stamp_hint_watermark(jsonify(**exchange, remaining=remaining, limit=HINT_LIMIT),
-                                        run_id, remaining)
-        state.pop("assistant_question", None)
-        state["assistant_exchange"] = exchange
+        status = 200
+    if wants_json:
+        response = jsonify(**exchange, remaining=remaining, limit=HINT_LIMIT)
+        response.status_code = status
+    else:
+        if status == 200:
+            state.pop("assistant_question", None)
+            state["assistant_exchange"] = exchange
+        else:
+            state.pop("assistant_exchange", None)
+            state["assistant_question"] = question[:QUESTION_LIMIT]
+            flash(exchange["error"], ASSISTANT_ERROR)
         state.pop("assistant_controls", None)
         session[STATE] = state
         response = redirect(url_for(".play_room", _anchor="theater-assistant"), code=303)
-        return stamp_hint_watermark(response, run_id, remaining)
-    state.pop("assistant_controls", None)
-    session[STATE] = state
-    return redirect(url_for(".play_room", _anchor="theater-assistant"), code=303)
+    if remaining is not None and HINT_LIMIT - remaining > minimum_used:
+        stamp_hint_watermark(response, run_id, remaining)
+    return response
 
 
 @story_room.post("/action")

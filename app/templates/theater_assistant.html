@@ -11,7 +11,7 @@
               aria-label="AI 무대 조수 닫기">닫기</button>
     </div>
     <p class="theater-assistant-usage" id="theater-assistant-usage">
-      남은 힌트 <strong data-theater-assistant-remaining>{{ assistant_remaining if assistant_remaining is number else '—' }} / {{ assistant_limit }}회</strong>
+      남은 질문 <strong data-theater-assistant-remaining>{{ assistant_remaining if assistant_remaining is number else '—' }} / {{ assistant_limit }}회</strong>
     </p>
     {% if theater_inspection %}
       {% set examples = {
@@ -44,7 +44,7 @@
     </p>
     <p class="theater-assistant-exhausted" data-theater-assistant-exhausted
        {% if assistant_remaining != 0 %}hidden{% endif %}>
-      이번 탐사의 AI 힌트를 모두 사용했어요. 장치는 계속 조작할 수 있어요.
+      이번 탐사의 AI 질문 횟수를 모두 사용했어요. 장치는 계속 조작할 수 있어요.
     </p>
     <div id="theater-assistant-answer"{% if not assistant_exchange %} hidden{% endif %} class="theater-assistant-exchange"
          role="region" tabindex="0" aria-label="AI 무대 조수 답변">

@@ -218,7 +218,7 @@ function bindTheaterAssistant(campaign, signal) {
           "AI 답변을 받아오지 못했어요. 질문을 다시 보내 주세요.";
       }
       answer.hidden = !answered;
-      error.hidden = answered || (exhausted && result?.remaining === 0);
+      error.hidden = answered;
     }
 
     if (budget.pending) setStatus("pending", "답변 대기 중");
